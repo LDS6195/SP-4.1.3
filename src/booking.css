@@ -1197,6 +1197,14 @@
 .poster-finish { display: grid; gap: 3px; padding: 14px; border-left: 3px solid var(--gold); background: rgba(0,0,0,.25); }
 .poster-finish b { font: 700 21px 'Barlow Condensed', sans-serif; letter-spacing: .02em; }
 .poster-finish span { color: rgba(238,232,218,.55); font: 500 10px 'DM Mono', monospace; letter-spacing: .1em; }
+.poster-runnerup { color: rgba(238,232,218,.65); font: 400 11px 'DM Mono', monospace; margin-left: 4px; }
+.poster-eliminations { margin: 12px 0; padding: 12px 14px; background: rgba(0,0,0,.2); border: 1px solid #3f3a33; }
+.poster-elimination-order { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.poster-elimination-order li { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px; background: rgba(0,0,0,.25); border: 1px solid #343029; font-size: 13px; }
+.poster-elimination-order li.elimination-winner { border-color: var(--gold); background: rgba(218,165,32,.12); color: var(--gold); }
+.poster-elimination-order li b { font-weight: 600; }
+.poster-elimination-order li span { font: 500 10px 'DM Mono', monospace; color: rgba(238,232,218,.55); }
+.poster-elimination-order li.elimination-winner span { color: var(--gold); }
 .poster-beats ol { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
 .poster-crowd { margin: 10px 0 0; color: #cfa96a; font-size: 12.5px; font-style: italic; }
 .poster-injury { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--red); color: #e0908e; font-size: 12px; }

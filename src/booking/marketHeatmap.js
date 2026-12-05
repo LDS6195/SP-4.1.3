@@ -49,7 +49,7 @@ export function marketHeatmapHtml({ hype, show, gmLevel, scope = 'usa', selected
     placed.push({ x, y, original });
     const venue = venues.find(venue => venue.city === marker.city);
     const score = usa ? marketHypeForVenue(hype, venue) : Math.round(countryHype(hype, MARKET_LOCATIONS[marker.city].country));
-    return `<button type="button" class="bk-market-pin ${marker.city === selected.city ? 'selected' : ''}" data-bk="heatmap-market" data-value="${escapeHtml(marker.city)}" style="left:${x / 9.6}%;top:${y / 5.1}%;--market-color:${hypeTier(score).color}" aria-label="${escapeHtml(marker.label)}: ${score} hype" title="${escapeHtml(marker.label)} · ${score}/100 hype"></button>`;
+    return `<button type="button" class="bk-market-pin ${marker.city === selected.city ? 'selected' : ''}" data-bk="heatmap-market" data-value="${escapeHtml(marker.city)}" style="left:${x / 9.6}%;top:${y / 5.1}%;--market-color:${hypeTier(score).color}" aria-label="${escapeHtml(marker.label)}: ${score} heat" title="${escapeHtml(marker.label)} · ${score}/100 heat"></button>`;
   }).join('');
   const outlines = (usa ? states : countries).features.map(area => {
     const outline = path(area);
@@ -57,7 +57,7 @@ export function marketHeatmapHtml({ hype, show, gmLevel, scope = 'usa', selected
     const name = area.properties.name;
     const country = name === 'United States of America' ? 'USA' : name;
     const score = usa ? stateScore(hype, name) : Math.round(countryHype(hype, country));
-    return `<path d="${outline}" fill="${hypeTier(score).color}"><title>${escapeHtml(name)} · ${score}/100 hype</title></path>`;
+    return `<path d="${outline}" fill="${hypeTier(score).color}"><title>${escapeHtml(name)} · ${score}/100 heat</title></path>`;
   }).join('');
   const score = marketHypeForVenue(hype, selected);
   const localVenues = venues.filter(venue => venue.city === selected.city);
@@ -74,10 +74,10 @@ export function marketHeatmapHtml({ hype, show, gmLevel, scope = 'usa', selected
     <div class="bk-heatmap-layout">
       <div class="bk-heatmap-geography">
         <div class="bk-market-map">
-          <svg viewBox="0 0 960 510" role="img" aria-label="${usa ? 'United States' : 'World'} market hype map"><g class="bk-map-land">${outlines}</g><g class="bk-map-leaders">${placed.map(point => `<line x1="${point.original[0]}" y1="${point.original[1]}" x2="${point.x}" y2="${point.y}" />`).join('')}</g></svg>
+          <svg viewBox="0 0 960 510" role="img" aria-label="${usa ? 'United States' : 'World'} market heat map"><g class="bk-map-land">${outlines}</g><g class="bk-map-leaders">${placed.map(point => `<line x1="${point.original[0]}" y1="${point.original[1]}" x2="${point.x}" y2="${point.y}" />`).join('')}</g></svg>
           <div class="bk-market-pins">${pins}</div>
         </div>
-        <div class="bk-map-legend" aria-label="Hype legend">${HYPE_TIERS.map((tier, index) => `<span><i style="background:${tier.color}"></i>${tier.label}<small>${tier.minimum}-${HYPE_TIERS[index + 1] ? HYPE_TIERS[index + 1].minimum - 1 : 100}</small></span>`).join('')}</div>
+        <div class="bk-map-legend" aria-label="Heat legend">${HYPE_TIERS.map((tier, index) => `<span><i style="background:${tier.color}"></i>${tier.label}<small>${tier.minimum}-${HYPE_TIERS[index + 1] ? HYPE_TIERS[index + 1].minimum - 1 : 100}</small></span>`).join('')}</div>
       </div>
       <aside class="bk-market-detail">
         <small class="bk-label">SELECTED MARKET</small><h3>${escapeHtml(selected.city)}</h3>
@@ -90,7 +90,7 @@ export function marketHeatmapHtml({ hype, show, gmLevel, scope = 'usa', selected
         }).join('')}
       </aside>
     </div>
-    <div class="bk-market-list"><table><thead><tr><th>Market</th><th>Hype</th><th>Past shows</th><th>Venue access</th></tr></thead><tbody>${sorted.map(venue => {
+    <div class="bk-market-list"><table><thead><tr><th>Market</th><th>Heat</th><th>Past shows</th><th>Venue access</th></tr></thead><tbody>${sorted.map(venue => {
       const value = marketHypeForVenue(hype, venue);
       return `<tr class="${venue.city === selected.city ? 'selected' : ''}"><td><button type="button" data-bk="heatmap-market" data-value="${escapeHtml(venue.city)}">${escapeHtml(venue.city)}</button></td><td><span class="bk-hype-value"><i style="background:${hypeTier(value).color}"></i>${value}</span></td><td>${hype.visits[venue.city] ?? 0}</td><td>${venueUnlocked(venue, gmLevel) ? 'Available' : `Level ${venueRequiredLevel(venue)}`}</td></tr>`;
     }).join('')}</tbody></table></div>

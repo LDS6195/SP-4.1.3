@@ -14,7 +14,11 @@ const imageByName = Object.fromEntries(
 const IMAGE_ALIASES = {
   'bret-hart': 'bret-hart',
   'andre-the-giant': 'andre-the-giant',
-  'the-giant': 'andre-the-giant',
+  'the-giant': 'big-show',
+  'big-show': 'big-show',
+  jbl: 'jbl',
+  'john-bradshaw-layfield': 'jbl',
+  bradshaw: 'jbl',
   diesel: 'kevin-nash',
   'razor-ramon': 'scott-hall',
   mankind: 'mick-foley',

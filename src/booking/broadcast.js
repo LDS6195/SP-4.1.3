@@ -177,8 +177,8 @@ function createOverlay(result) {
     <section class="bc-match" aria-label="Match presentation">
       <header class="bc-match-heading"><small class="bc-match-slot"></small><b class="bc-match-names"></b><span class="bc-match-meta"></span></header>
       <div class="bc-match-meter">
-        <div class="bc-match-meter-heading"><span>AUDIENCE HYPE</span><output class="bc-match-hype-value"></output></div>
-        <div class="bc-match-hype-track" role="progressbar" aria-label="Audience hype" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <div class="bc-match-meter-heading"><span>AUDIENCE HEAT</span><output class="bc-match-hype-value"></output></div>
+        <div class="bc-match-hype-track" role="progressbar" aria-label="Audience heat" aria-valuemin="0" aria-valuemax="100"><i></i></div>
       </div>
       <div class="bc-match-meter">
         <div class="bc-match-meter-heading"><span>MATCH ADVANTAGE</span><output class="bc-match-leader"></output></div>

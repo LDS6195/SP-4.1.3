@@ -465,8 +465,16 @@ const GM_LEVEL_THRESHOLDS = [
   { level: 10, experience: 1300 },
 ];
 
+function ratingToStars(rating) {
+  const score = Math.max(0, Math.min(100, Number(rating) || 0));
+  if (score <= 50) return (score / 50) * 2;
+  if (score <= 70) return 2 + ((score - 50) / 20) * 1;
+  if (score <= 90) return 3 + ((score - 70) / 20) * 0.75;
+  return 3.75 + Math.pow((score - 90) / 10, 1.15) * 1.25;
+}
+
 export function gmExperienceForShow(rating = 0) {
-  const stars = Math.max(0, Math.min(5, (Number(rating) || 0) / 20));
+  const stars = ratingToStars(rating);
   return Math.max(2, Math.round(stars * stars));
 }
 

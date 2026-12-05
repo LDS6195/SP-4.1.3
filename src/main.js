@@ -27,13 +27,13 @@ import { wrestlerImageUrl } from './data/wrestlerImages.js';
 import './style.css';
 import './booking.css';
 import './broadcast.css';
-import { wrestlers, STYLES, getWrestlerById, calculateAge, recordString, momentumLabel, topChemistryPartners } from './data/wrestlers.js';
+import { wrestlers, STYLES, getWrestlerById, calculateAge, debutShowFor, recordString, momentumLabel, topChemistryPartners } from './data/wrestlers.js';
 import { RECORD_DEFS, TROPHIES } from './data/achievements.js';
 import { bookingPanelHtml, bookingPanelKicker, handleBookingEvent, handleBookingInput, trophyCaseHtml, recordBookHtml, archiveHtml, championshipShrineHtml, careerPlaqueHtml, financePanelHtml, titleDetailViewHtml, teamsViewHtml, setBookingView, getBookingView, cardBookHtml, purchasedPackRevealHtml } from './booking/bookingPanel.js';
 import { exportCareerResume } from './booking/legacyShare.js';
 import { reignDaysHeld } from './booking/bookingPanel.js';
 import {
-  getSignedRoster, getPowerRankings, getState, getShow, getLeadUp, showDateLabel, isDraftComplete, getProjection, staminaFor, moraleFor, startNewGame,
+  getSignedRoster, getPowerRankings, getState, getShow, getLeadUp, showDateLabel, isDraftComplete, getProjection, staminaFor, moraleFor, startNewGame, selectGameMode,
   exportGameData, importGameData, buyLoungeItem, LOUNGE_ITEMS, getGMLevel, getInbox, unreadEmailCount, markEmailRead,
   getCompanyIdentity, companyBrandedText, hasNamedCompany, setCompanyIdentity, forceTragedy, getOwnedVinyls, getNowPlayingVinyl, setNowPlayingVinyl, buyVinyl, forceNWO, isChampion,
   getCribPacks, buyPack, buyCustomWrestlerPack, getWrestlerHistory, getTutorialPacks, claimTutorialPack, getPurchasedPackReveal,
@@ -99,6 +99,10 @@ const stationName = document.querySelector('#station-name');
 const stationDescription = document.querySelector('#station-description');
 const stationIndex = document.querySelector('#station-index');
 const toast = document.querySelector('#toast');
+const modeSelection = document.querySelector('#game-mode-selection');
+const needsGameMode = !getState().modeSelected;
+document.querySelector('#intro-welcome').hidden = needsGameMode;
+modeSelection.hidden = !needsGameMode;
 
 function applyCompanyBranding() {
   const { acronym, name } = getCompanyIdentity();
@@ -2370,7 +2374,7 @@ function wrestlerDetailHtml(id) {
     <header class="card-detail-head">
       ${rosterPortraitHtml(w, 'card-detail-photo')}
       <div><small>${w.style.toUpperCase()} · POP ${w.popularity}</small><h3>${w.name}</h3><span class="card-nickname">"${w.nickname}"</span></div>
-      <div class="card-detail-meta"><span>${w.hometown}</span><span>${w.height} · ${w.weight} lbs</span><span>Age ${calculateAge(w.dob)} (DOB ${w.dob})</span><span>Debut ${w.debutYear}</span></div>
+      <div class="card-detail-meta"><span>${w.hometown}</span><span>${w.height} · ${w.weight} lbs</span><span>Age ${calculateAge(w.dob)} (DOB ${w.dob})</span><span>${getState().gameMode === 'shuffle' ? 'Real-world debut' : 'Debut'} ${w.debutYear}</span>${getState().gameMode === 'shuffle' ? `<span>Timeline debut ${new Date(Date.UTC(1996, debutShowFor(w, getState().debutTimeline) - 1, 1)).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>` : ''}</div>
       ${isChampion(w.id).length ? `<div class="card-detail-titles">${isChampion(w.id).map(def => `<span class="title-chip">${def.name}</span>`).join('')}</div>` : ''}
     </header>
     <div class="terminal-tabs player-card-tabs" role="tablist">
@@ -3268,7 +3272,7 @@ function activateCurrentArea() {
   else openPanel(stations[station].panel);
 }
 
-document.querySelector('#enter-button').addEventListener('click', () => {
+function enterHeadquarters() {
   started = true;
   intro.classList.add('hidden');
   app.classList.add('playing');
@@ -3281,6 +3285,22 @@ document.querySelector('#enter-button').addEventListener('click', () => {
   } else if (hasPendingThirdShowEmail()) {
     openThirdShowEmail();
   }
+}
+document.querySelector('#enter-button').addEventListener('click', enterHeadquarters);
+modeSelection.addEventListener('click', event => {
+  const button = event.target.closest('[data-game-mode]');
+  if (!button) return;
+  try {
+    selectGameMode(button.dataset.gameMode);
+  } catch (error) {
+    const message = document.querySelector('#game-mode-error');
+    message.textContent = `Unable to start this game: ${error.message}`;
+    message.hidden = false;
+    return;
+  }
+  modeSelection.hidden = true;
+  document.querySelector('#intro-welcome').hidden = false;
+  enterHeadquarters();
 });
 document.querySelector('#new-game-button').addEventListener('click', () => {
   if (!confirm(`Start a new game? Your current ${getCompanyIdentity().name} campaign will be replaced.`)) return;

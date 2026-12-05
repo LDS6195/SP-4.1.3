@@ -556,7 +556,7 @@ export const wrestlers = [
     hidden: { ego: 25, workEthic: 90, riskTolerance: 90, lockerRoomImpact: 45 },
     chemistryTags: ['high-flyer-synergy', 'international-star', 'spot-heavy'],
     bestChemistryWith: ['eddie-guerrero', 'dean-malenko'],
-    poorChemistryWith: ['the-giant'],
+    poorChemistryWith: ['big-show'],
     popularity: 55,
     momentum: 3,
     streak: { type: 'win', count: 4 },
@@ -579,7 +579,7 @@ export const wrestlers = [
     hidden: { ego: 40, workEthic: 82, riskTolerance: 85, lockerRoomImpact: 28 },
     chemistryTags: ['high-flyer-synergy', 'spot-heavy', 'international-star'],
     bestChemistryWith: ['rey-mysterio', 'eddie-guerrero'],
-    poorChemistryWith: ['the-giant'],
+    poorChemistryWith: ['big-show'],
     popularity: 52,
     momentum: 2,
     streak: { type: 'win', count: 2 },
@@ -632,26 +632,26 @@ export const wrestlers = [
     record: { w: 62, l: 30, o: 10 },
   },
   {
-    id: 'the-giant',
-    name: 'The Giant',
-    nickname: 'The Big Man',
+    id: 'big-show',
+    name: 'Big Show',
+    nickname: 'The World\'s Largest Athlete',
     alignment: 'heel',
     style: 'Giant',
-    hometown: 'Fayetteville, NC',
-    height: '7\'4"',
-    weight: 385,
+    hometown: 'Tampa, FL',
+    height: '7\'0"',
+    weight: 440,
     dob: '1972-02-08',
     debutYear: 1995,
-    bio: 'Billed as Andre the Giant\'s son, brought into WCW as an unstoppable rookie monster and rode that momentum straight to the World Championship before dropping it back. A year in, and he is already arguably the biggest star on the board.',
-    signatureMoves: ['Chokeslam', 'Jackhammer'],
-    stats: { strength: 94, agility: 30, stamina: 68, technique: 44, charisma: 70, toughness: 90 },
-    hidden: { ego: 35, workEthic: 60, riskTolerance: 20, lockerRoomImpact: 30 },
+    bio: 'Debuted in WCW as "The Giant", where he was billed as Andre the Giant\'s son before winning the World Heavyweight Title in his rookie campaign. Later known worldwide as the "Big Show" ("The World\'s Largest Athlete"), his raw mass and thunderous chokeslam make him an imposing presence against anyone.',
+    signatureMoves: ['Chokeslam', 'Showstopper'],
+    stats: { strength: 92, agility: 24, stamina: 62, technique: 40, charisma: 70, toughness: 86 },
+    hidden: { ego: 35, workEthic: 62, riskTolerance: 20, lockerRoomImpact: 35 },
     chemistryTags: ['powerhouse-icon', 'main-event-aura'],
     bestChemistryWith: ['hulk-hogan'],
     poorChemistryWith: ['rey-mysterio'],
-    popularity: 83,
-    momentum: 3,
-    streak: { type: 'win', count: 3 },
+    popularity: 68,
+    momentum: 2,
+    streak: { type: 'win', count: 2 },
     record: { w: 20, l: 4, o: 2 },
   },
 
@@ -1095,6 +1095,30 @@ export const wrestlers = [
     bestChemistryWith: ['bret-hart', 'undertaker', 'owen-hart'],
     poorChemistryWith: [],
     popularity: 63,
+    momentum: 0,
+    streak: { type: 'win', count: 0 },
+    record: { w: 0, l: 0, o: 0 },
+  },
+  {
+    id: 'jbl',
+    name: 'JBL',
+    nickname: 'The Wrestling God',
+    alignment: 'heel',
+    style: 'Brawler',
+    hometown: 'Sweetwater, TX',
+    height: '6\'6"',
+    weight: 290,
+    dob: '1966-11-29',
+    debutYear: 1992,
+    draftTier: 'contender',
+    bio: 'A loudmouthed Texas tycoon and self-proclaimed "Wrestling God" who rolls to the ring in a white limousine with bull horns on the hood. He backs up his ruthless Wall Street arrogance with heavy clubbing strikes and a devastating, head-taking Clothesline from Hell.',
+    signatureMoves: ['Clothesline from Hell', 'JBL Bomb'],
+    stats: { strength: 82, agility: 42, stamina: 70, technique: 62, charisma: 82, toughness: 84 },
+    hidden: { ego: 88, workEthic: 75, riskTolerance: 55, lockerRoomImpact: 40 },
+    chemistryTags: ['crowd-brawler', 'mic-work', 'heat-magnet'],
+    bestChemistryWith: ['eddie-guerrero', 'undertaker', 'john-cena'],
+    poorChemistryWith: [],
+    popularity: 66,
     momentum: 0,
     streak: { type: 'win', count: 0 },
     record: { w: 0, l: 0, o: 0 },
@@ -1862,8 +1886,8 @@ const historicalMatchHistory = [
   { date: '1995-08-20', event: 'Clash of the Champions', wrestlerA: 'scott-steiner', wrestlerB: 'rick-steiner', winner: 'draw', description: 'A rare sibling exhibition match went to a fifteen-minute time-limit draw.' },
   { date: '1995-11-26', event: 'WCW Saturday Night', wrestlerA: 'eddie-guerrero', wrestlerB: 'rey-mysterio', winner: 'eddie-guerrero', description: "A cruiserweight showcase stolen by Latino Heat's veteran ring smarts." },
   { date: '1995-09-03', event: 'Clash of the Champions', wrestlerA: 'eddie-guerrero', wrestlerB: 'dean-malenko', winner: 'dean-malenko', description: 'A holds-based clinic that quieted the arena into hushed appreciation.' },
-  { date: '1995-12-10', event: 'WCW Saturday Night', wrestlerA: 'rey-mysterio', wrestlerB: 'the-giant', winner: 'the-giant', description: 'A size mismatch proved too much; one chokeslam ended it in under two minutes.' },
-  { date: '1995-09-17', event: 'Fall Brawl 1995', wrestlerA: 'the-giant', wrestlerB: 'hulk-hogan', winner: 'hulk-hogan', description: "Hogan escaped the Giant's grasp late and dropped the leg for the upset." },
+  { date: '1995-12-10', event: 'WCW Saturday Night', wrestlerA: 'rey-mysterio', wrestlerB: 'big-show', winner: 'big-show', description: 'A size mismatch proved too much; one chokeslam ended it in under two minutes.' },
+  { date: '1995-09-17', event: 'Fall Brawl 1995', wrestlerA: 'big-show', wrestlerB: 'hulk-hogan', winner: 'hulk-hogan', description: "Hogan escaped the Big Show's grasp late and dropped the leg for the upset." },
   { date: '1995-11-19', event: 'Survivor Series 1995', wrestlerA: 'ahmed-johnson', wrestlerB: 'goldust', winner: 'ahmed-johnson', description: "The Pearl River Plunge ended Goldust's mind games in decisive fashion." },
   { date: '1995-12-17', event: 'In Your House: Free For All', wrestlerA: 'steve-austin', wrestlerB: 'british-bulldog', winner: 'british-bulldog', description: "Bulldog's power game frustrated Austin's technical approach all night." },
 ];
@@ -1896,6 +1920,7 @@ export function getMatchHistoryFor(id) {
 }
 
 export function getWrestlerById(id) {
+  if (id === 'the-giant') return wrestlers.find(w => w.id === 'big-show') || null;
   return wrestlers.find(w => w.id === id) || null;
 }
 
@@ -2013,7 +2038,11 @@ export function getDraftTier(wrestler) {
 }
 
 // Some wrestlers (special attractions, future call-ups) are not in the world yet.
-export function hasDebuted(wrestler, showNumber) {
-  return !wrestler.debutShow || showNumber >= wrestler.debutShow;
+export function debutShowFor(wrestler, timeline = {}) {
+  return timeline[wrestler.id] ?? wrestler.debutShow ?? 0;
+}
+
+export function hasDebuted(wrestler, showNumber, timeline = {}) {
+  return showNumber >= debutShowFor(wrestler, timeline);
 }
 

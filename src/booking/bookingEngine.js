@@ -88,10 +88,18 @@ function averageChemistry(ids) {
   return scores.length ? average(scores) : 50;
 }
 
+export function ratingToStars(rating) {
+  const score = clamp(Number(rating) || 0, 0, 100);
+  if (score <= 50) return (score / 50) * 2;
+  if (score <= 70) return 2 + ((score - 50) / 20) * 1;
+  if (score <= 90) return 3 + ((score - 70) / 20) * 0.75;
+  return 3.75 + Math.pow((score - 90) / 10, 1.15) * 1.25;
+}
+
 export function highEndRatingCurve(rating) {
   const score = clamp(Number(rating) || 0, 0, 100);
-  if (score <= 75) return score;
-  return 75 + 25 * ((score - 75) / 25) ** 1.08;
+  if (score <= 65) return score;
+  return 65 + 35 * Math.pow((score - 65) / 35, 1.25);
 }
 
 export function projectMatch(match, context = {}) {
@@ -367,7 +375,7 @@ export function projectMatch(match, context = {}) {
   if (titleState) buzz += titleState.prestige * 0.22;
   if (match.promoCardEffect?.matchBuzz) {
     buzz += match.promoCardEffect.matchBuzz;
-    notes.push(`Promo card raised match hype by ${match.promoCardEffect.matchBuzz}.`);
+    notes.push(`Promo card raised match heat by ${match.promoCardEffect.matchBuzz}.`);
   }
   buzz += (starPower - 60) * 0.45;
   buzz -= stalePenalty * 0.5;
@@ -376,15 +384,15 @@ export function projectMatch(match, context = {}) {
     (sum, wrestler) => sum + Math.min(4, (wrestler.streak.count - 2) * 2), 0,
   ));
   buzz += freshFaceBuzz + losingStreakBuzz;
-  if (freshFaceBuzz) notes.push(`Fresh-face returns add +${freshFaceBuzz} match hype.`);
-  if (losingStreakBuzz) notes.push(`The losing-streak story adds +${losingStreakBuzz} match hype.`);
+  if (freshFaceBuzz) notes.push(`Fresh-face returns add +${freshFaceBuzz} match heat.`);
+  if (losingStreakBuzz) notes.push(`The losing-streak story adds +${losingStreakBuzz} match heat.`);
   const baseBuzz = Math.round(clamp(buzz, -25, 120));
   const winningStreaks = roster.filter(wrestler => wrestler.streak?.type === 'win' && wrestler.streak.count >= 2);
   const streakBonus = Math.min(20, winningStreaks.reduce((sum, wrestler) => sum + Math.min(10, (wrestler.streak.count - 1) * 2), 0));
   buzz += streakBonus;
   buzz = Math.round(clamp(buzz, -25, 120));
   const winStreakBuzz = buzz - baseBuzz;
-  if (winStreakBuzz > 0) notes.push(`Winning streaks (${winningStreaks.map(wrestler => `${wrestler.name}: ${wrestler.streak.count} wins`).join(', ')}) add +${winStreakBuzz} match hype.`);
+  if (winStreakBuzz > 0) notes.push(`Winning streaks (${winningStreaks.map(wrestler => `${wrestler.name}: ${wrestler.streak.count} wins`).join(', ')}) add +${winStreakBuzz} match heat.`);
 
   // --- injury exposure -------------------------------------------------------
   let injuryRisk = type.injury * (1 + length.staminaDemand * 0.3);
@@ -848,7 +856,7 @@ export function projectShow(show, options = {}) {
     rating,
     grade: gradeFor(rating),
     ratingRange: { low: ratingLow, high: ratingHigh },
-    stars: Math.round((rating / 20) * 2) / 2,
+    stars: Number(ratingToStars(rating).toFixed(2)),
     revenue: { gate, concessions, merch, homeVideo, television, total: revenue },
     televisionGuarantee,
     expenses,
@@ -880,15 +888,15 @@ export function ratingLabel(rating) {
 
 // Letter grades keep the pre-show read honest without handing over the exact math.
 export function gradeFor(rating) {
-  if (rating >= 93) return 'A+';
-  if (rating >= 86) return 'A';
-  if (rating >= 79) return 'A-';
-  if (rating >= 73) return 'B+';
-  if (rating >= 66) return 'B';
-  if (rating >= 59) return 'B-';
-  if (rating >= 52) return 'C+';
-  if (rating >= 45) return 'C';
-  if (rating >= 38) return 'C-';
+  if (rating >= 95) return 'A+';
+  if (rating >= 89) return 'A';
+  if (rating >= 83) return 'A-';
+  if (rating >= 77) return 'B+';
+  if (rating >= 70) return 'B';
+  if (rating >= 63) return 'B-';
+  if (rating >= 55) return 'C+';
+  if (rating >= 47) return 'C';
+  if (rating >= 39) return 'C-';
   if (rating >= 30) return 'D';
   return 'F';
 }

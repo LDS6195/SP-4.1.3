@@ -7,7 +7,7 @@ import { getDraftTier, getWrestlerById } from '../data/wrestlers.js';
 import { getMatchType, getStake, getMatchLength } from '../data/matchTypes.js';
 import { getChampionship, titleMatchCompatible } from '../data/championships.js';
 import { eventBroadcastGuarantee, televisionViewers, FINANCE_VARIANCE } from '../data/finances.js';
-import { matchParticipantIds, ratingLabel, gradeFor } from './bookingEngine.js';
+import { matchParticipantIds, ratingLabel, gradeFor, ratingToStars } from './bookingEngine.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -25,7 +25,7 @@ function triangular(low, high, mode) {
 }
 
 export function starString(rating) {
-  const stars = clamp(rating / 20, 0, 5);
+  const stars = clamp(ratingToStars(rating), 0, 5);
   const full = Math.floor(stars);
   const remainder = stars - full;
   const fraction = remainder >= 0.75 ? '¾' : remainder >= 0.5 ? '½' : remainder >= 0.25 ? '¼' : '';
@@ -191,6 +191,7 @@ export function simulateMatch(match, projection, context = {}) {
 
   const winnerNames = winners.members.map(w => w.name).join(' & ');
   const loserNames = runnerUp ? runnerUp.members.map(w => w.name).join(' & ') : '';
+  const runnerUpName = runnerUp?.members[0]?.name ?? (loserNames || 'the runner-up');
   const finisher = winners.members[0]?.signatureMoves?.[0] ?? 'a running finish';
   const time = clockTime(projection.minutes);
 
@@ -198,9 +199,11 @@ export function simulateMatch(match, projection, context = {}) {
 
   const finish = draw
     ? `${winnerNames} and ${loserNames} fought to a draw at ${time}.`
-    : sides.length > 2
-      ? `${winnerNames} won the ${type.name.toLowerCase()} at ${time} (${finisher}).`
-      : `${winnerNames} ${OUTCOME_VERB[outcome]} ${loserNames} at ${time} with the ${finisher}.`;
+    : isBattleRoyale
+      ? `${winnerNames} won the Battle Royale at ${time}, last eliminating ${runnerUpName} to outlast the field.`
+      : sides.length > 2
+        ? `${winnerNames} won the ${type.name.toLowerCase()} at ${time} (${finisher}).`
+        : `${winnerNames} ${OUTCOME_VERB[outcome]} ${loserNames} at ${time} with the ${finisher}.`;
 
   const narrationContext = {
     a: winners.members[0]?.name ?? 'The favourite',
@@ -210,12 +213,19 @@ export function simulateMatch(match, projection, context = {}) {
   };
   // Heat values drive the broadcast crowd meter and the pacing of the call.
   const heatScale = 0.62 + rating / 170;
-  const beats = [
-    { voice: 'pbp', heat: Math.round(36 * heatScale * 1.6), text: narrate(OPENERS, narrationContext) },
-    { voice: 'colour', heat: Math.round(58 * heatScale * 1.5), text: narrate(MIDDLES, narrationContext) },
-    { voice: 'pbp', heat: Math.round(78 * heatScale * 1.35), text: narrate(LATES, narrationContext) },
-    { voice: 'pbp', heat: Math.round(96 * heatScale * 1.25), text: finish, isFinish: true },
-  ];
+  const beats = isBattleRoyale
+    ? [
+        { voice: 'pbp', heat: Math.round(55 * heatScale * 1.5), text: 'The bell sounded and all competitors collided at once, bedlam erupting as bodies flew into every corner.' },
+        { voice: 'colour', heat: Math.round(65 * heatScale * 1.4), text: `${scored[scored.length - 1]?.members[0]?.name ?? 'The first competitor'} became the first one tossed over the ropes to the floor, stunned at the quick exit.` },
+        { voice: 'pbp', heat: Math.round(82 * heatScale * 1.35), text: `The field whittled down until only ${winners.members[0]?.name} and ${runnerUpName} remained inside the ring, trading heavy blows on tired legs.` },
+        { voice: 'pbp', heat: Math.round(98 * heatScale * 1.25), text: finish, isFinish: true },
+      ]
+    : [
+        { voice: 'pbp', heat: Math.round(36 * heatScale * 1.6), text: narrate(OPENERS, narrationContext) },
+        { voice: 'colour', heat: Math.round(58 * heatScale * 1.5), text: narrate(MIDDLES, narrationContext) },
+        { voice: 'pbp', heat: Math.round(78 * heatScale * 1.35), text: narrate(LATES, narrationContext) },
+        { voice: 'pbp', heat: Math.round(96 * heatScale * 1.25), text: finish, isFinish: true },
+      ];
 
   // --- injuries -------------------------------------------------------------
   let injury = null;
@@ -297,11 +307,33 @@ export function simulateMatch(match, projection, context = {}) {
   const opponentTiers = opponents.map(w => TIER_RANK[getDraftTier(w)] ?? -1);
   const hasJobberOpponent = opponents.some(w => getDraftTier(w) === 'jobber');
   const highestOpponentTier = opponentTiers.length ? Math.max(...opponentTiers) : -1;
+
+  const eliminationOrder = isBattleRoyale
+    ? scored.slice(1).reverse().map((group, index) => {
+        const wrestler = group.members[0];
+        const isFirst = index === 0;
+        const isRunnerUp = index === scored.length - 2;
+        const eliminationNumber = index + 1;
+        return {
+          eliminationNumber,
+          id: wrestler?.id,
+          name: wrestler?.name ?? 'Unknown',
+          placement: scored.length - index,
+          isFirst,
+          isRunnerUp,
+          label: isFirst
+            ? 'First eliminated'
+            : isRunnerUp
+              ? 'Runner-up (final elimination)'
+              : `Eliminated #${eliminationNumber}`,
+        };
+      })
+    : [];
+
   scored.forEach((group, groupIndex) => {
     group.members.forEach(w => {
       const won = groupIndex === 0 && !draw;
       const multiLoss = sides.length > 2 && groupIndex > 0;
-      const battleRoyaleEarlyEliminated = isBattleRoyale && groupIndex >= Math.max(1, scored.length - 2);
       let popDelta = Math.round((finalRating - 58) / 12);
       let momentumDelta = 0;
       let resultCode = 'N';
@@ -323,14 +355,29 @@ export function simulateMatch(match, projection, context = {}) {
           popDelta += 6;
           momentumDelta += 1;
         }
-      } else if (battleRoyaleEarlyEliminated) {
+        if (isBattleRoyale) {
+          popDelta = Math.max(16, Math.round((finalRating - 50) / 4) + 12);
+          momentumDelta = upset ? 4 : 3;
+        }
+      } else if (isBattleRoyale) {
         resultCode = 'N';
-        popDelta = -3;
-        momentumDelta = -1;
-      } else if (isBattleRoyale && multiLoss) {
-        resultCode = 'N';
-        popDelta = 4 + Math.max(0, Math.round((finalRating - 60) / 20));
-        momentumDelta = 1;
+        const isFirstEliminated = groupIndex === scored.length - 1;
+        const isRunnerUp = groupIndex === 1;
+        const isFinalRemaining = groupIndex <= 3 && scored.length >= 6;
+
+        if (isFirstEliminated) {
+          popDelta = -3;
+          momentumDelta = -1;
+        } else if (isRunnerUp) {
+          popDelta = 5 + Math.max(0, Math.round((finalRating - 60) / 15));
+          momentumDelta = 1;
+        } else if (isFinalRemaining) {
+          popDelta = 2;
+          momentumDelta = 0;
+        } else {
+          popDelta = 0;
+          momentumDelta = 0;
+        }
       } else if (multiLoss) {
         resultCode = 'L';
         momentumDelta = finalRating >= 75 ? 0 : -1;
@@ -340,10 +387,6 @@ export function simulateMatch(match, projection, context = {}) {
         momentumDelta = -1;
       }
 
-      if (isBattleRoyale && won) {
-        popDelta = Math.max(12, popDelta + 10);
-        momentumDelta = Math.max(3, momentumDelta);
-      }
       if (injury?.id === w.id) momentumDelta -= 1;
       effects.push({ id: w.id, name: w.name, resultCode, popDelta, momentumDelta });
     });
@@ -370,8 +413,12 @@ export function simulateMatch(match, projection, context = {}) {
     winnerNames: draw ? null : winnerNames,
     loserNames,
     winnerIds: draw ? [] : winners.members.map(w => w.id),
+    eliminationOrder,
     firstEliminatedId: isBattleRoyale ? scored[scored.length - 1]?.members[0]?.id ?? null : null,
+    firstEliminatedName: isBattleRoyale ? scored[scored.length - 1]?.members[0]?.name ?? null : null,
     secondEliminatedId: isBattleRoyale ? scored[scored.length - 2]?.members[0]?.id ?? null : null,
+    runnerUpId: isBattleRoyale ? scored[1]?.members[0]?.id ?? null : null,
+    runnerUpName: isBattleRoyale ? runnerUpName : null,
     outcome: draw ? 'draw' : outcome,
     upset,
     rating: finalRating,
@@ -415,6 +462,10 @@ function buildNarrative(showName, results, meta) {
   });
   results.filter(r => r.injury).forEach(r => headlines.push(r.injury.note));
   results.filter(r => r.showcaseNote).forEach(r => headlines.push(`SHOWCASE WIN: ${r.showcaseNote}`));
+  results.filter(r => r.typeId === 'battle-royal' && r.winnerNames).forEach(r => {
+    headlines.push(`BATTLE ROYALE: ${r.winnerNames} outlasted the field, last eliminating ${r.runnerUpName || 'the final challenger'} to win it all.`);
+    storylines.push(`${r.winnerNames} carries massive heat and momentum after surviving the Battle Royale.`);
+  });
   results.filter(r => r.titleOutcome).forEach(r => {
     const outcome = r.titleOutcome;
     if (outcome.type === 'change' || outcome.type === 'crowned') {

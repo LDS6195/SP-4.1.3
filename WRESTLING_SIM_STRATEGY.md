@@ -6,6 +6,25 @@
 
 The game uses an alternate-history wrestling industry. Talent, promotions, and the era can be recognizable or inspired by real wrestling history; the simulation must be free to produce outcomes that diverge from it.
 
+## Game Modes
+
+New campaigns begin at **Select Game Mode**:
+
+- **Historical**: Start in 1996 with the stars of the era. New wrestlers arrive according to their real-world debut dates.
+- **Shuffle**: Wrestler debuts are randomized. Any wrestler could be there on day one, and others could arrive at any time.
+
+Both modes use the same 14-wrestler starter-pack distribution: 2 legends, 2 stars,
+6 contenders, and 4 jobbers, with the existing same-tier redraw.
+Shuffle keeps approximately the Historical day-one talent pool size, randomly
+selects its members across all eras, and assigns remaining wrestlers debut months
+throughout the 20-year campaign. Debuting unlocks existing free-agent packs and
+annual boards; it does not automatically sign a wrestler.
+The selected mode and complete randomized schedule persist in browser saves and
+exported files. Older saves continue as Historical. Mode selection only occurs
+for a new campaign; continuing or loading a save does not reshuffle its timeline.
+Only availability changes: real-world biographies, birth dates, and aging remain
+unchanged.
+
 ## Player Fantasy
 
 The player is not merely managing spreadsheets. They are building a promotion, relationships, personal life, and a physical history they can revisit in the headquarters.

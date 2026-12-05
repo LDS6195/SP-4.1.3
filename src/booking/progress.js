@@ -1,13 +1,14 @@
 // Progression: evaluates trophies, company records, and season awards after each show,
 // and hands back what is newly earned so the results poster can celebrate it.
 
-import { wrestlers, getWrestlerById, hasDebuted } from '../data/wrestlers.js';
+import { wrestlers, getWrestlerById, hasDebuted, debutShowFor } from '../data/wrestlers.js';
 import { TROPHIES, RECORD_DEFS, SEASON_LENGTH } from '../data/achievements.js';
 import { CHAMPIONSHIPS, getChampionship } from '../data/championships.js';
 import { worldSnapshot } from '../data/worldNews.js';
 import { INDEPENDENT_CIRCUIT } from '../data/rivalScene.js';
 import { gmExperienceForShow, gmLevelForExperience } from '../data/venues.js';
 import { growTelevisionAudience } from '../data/finances.js';
+import { ratingToStars } from './bookingEngine.js';
 
 // Career totals live outside the pruned history/results arrays so lifetime stats
 // (the trophy room plaque) stay accurate no matter how many shows have run.
@@ -74,7 +75,7 @@ export function restoreCareerLedger(career, savedCareer, archive = [], results =
     career.houseHistoryIncomplete = houseShows.length >= 24;
     houseShows.forEach(show => (show.matches ?? []).forEach(match => {
       career.totalMatches += 1;
-      career.totalStars += (match.rating ?? 0) / 20;
+      career.totalStars += ratingToStars(match.rating ?? 0);
       if (match.rating >= 100) career.fiveStarMatches += 1;
     }));
   }
@@ -94,7 +95,7 @@ export function restoreCareerLedger(career, savedCareer, archive = [], results =
       const ids = match.participantIds ?? match.effects?.map(effect => effect.id)
         ?? (match.sideNames ?? []).flatMap(side => side.split(' & ').map(name => wrestlers.find(wrestler => wrestler.name === name.trim())?.id)).filter(Boolean);
       [...new Set(ids)].forEach(id => {
-        career.wrestlerStars[id] = (career.wrestlerStars[id] ?? 0) + (match.rating ?? 0) / 20;
+        career.wrestlerStars[id] = (career.wrestlerStars[id] ?? 0) + ratingToStars(match.rating ?? 0);
       });
     }));
     career.wrestlerHistoryIncomplete = shows.size < career.showsRun;
@@ -108,12 +109,12 @@ export function restoreCareerLedger(career, savedCareer, archive = [], results =
 
 function addCareerMatch(career, match) {
   career.totalMatches += 1;
-  career.totalStars += match.rating / 20;
+  career.totalStars += ratingToStars(match.rating);
   if (match.rating >= 100) career.fiveStarMatches += 1;
   career.wrestlerStars ??= {};
   const participantIds = [...new Set(match.participantIds ?? match.effects?.map(effect => effect.id) ?? [])];
   participantIds.forEach(id => {
-    career.wrestlerStars[id] = (career.wrestlerStars[id] ?? 0) + match.rating / 20;
+    career.wrestlerStars[id] = (career.wrestlerStars[id] ?? 0) + ratingToStars(match.rating);
   });
 }
 
@@ -278,7 +279,7 @@ function evaluateSeason(state, result) {
   const topInternal = internalRanked[0] ?? null;
 
   const dominance = Math.min(1, seasonNumber / 10); // 0 in year one, 1 by year ten
-  const freeAgentPool = wrestlers.filter(w => !state.draft.signedIds.includes(w.id) && hasDebuted(w, state.showNumber) && !w.retired && !w.deceased);
+  const freeAgentPool = wrestlers.filter(w => !state.draft.signedIds.includes(w.id) && hasDebuted(w, state.showNumber, state.debutTimeline) && !w.retired && !w.deceased);
   const useIndependent = INDEPENDENT_CIRCUIT.length && (!freeAgentPool.length || Math.random() < 0.35);
   const externalCandidate = useIndependent
     ? (() => {
@@ -336,10 +337,10 @@ function evaluateSeason(state, result) {
       prestige: Math.round(title.prestige),
     }));
   const upcomingDebuts = wrestlers
-    .filter(wrestler => wrestler.debutShow > state.showNumber && wrestler.debutShow <= state.showNumber + SEASON_LENGTH)
-    .sort((a, b) => a.debutShow - b.debutShow)
+    .filter(wrestler => debutShowFor(wrestler, state.debutTimeline) > state.showNumber && debutShowFor(wrestler, state.debutTimeline) <= state.showNumber + SEASON_LENGTH)
+    .sort((a, b) => debutShowFor(a, state.debutTimeline) - debutShowFor(b, state.debutTimeline))
     .slice(0, 4)
-    .map(wrestler => ({ name: wrestler.name, showsAway: wrestler.debutShow - state.showNumber }));
+    .map(wrestler => ({ name: wrestler.name, showsAway: debutShowFor(wrestler, state.debutTimeline) - state.showNumber }));
 
   const rivalries = new Map();
   for (const match of allMatches) {
@@ -354,7 +355,7 @@ function evaluateSeason(state, result) {
   const rivalryOfYear = [...rivalries.values()].filter(rivalry => rivalry.matches >= 2)
     .map(rivalry => ({ names: rivalry.names, matches: rivalry.matches, averageRating: Math.round(rivalry.ratingTotal / rivalry.matches) }))
     .sort((first, second) => (second.averageRating + Math.min(10, second.matches * 2)) - (first.averageRating + Math.min(10, first.matches * 2)))[0] ?? null;
-  const debuts = wrestlers.filter(wrestler => wrestler.debutShow > state.showNumber - season.length && wrestler.debutShow <= state.showNumber)
+  const debuts = wrestlers.filter(wrestler => debutShowFor(wrestler, state.debutTimeline) > state.showNumber - season.length && debutShowFor(wrestler, state.debutTimeline) <= state.showNumber)
     .map(wrestler => ({ id: wrestler.id, name: wrestler.name }));
   const retirements = (state.retirees ?? []).filter(wrestler => String(wrestler.date ?? '').startsWith(String(year)))
     .map(wrestler => ({ name: wrestler.name, age: wrestler.age, date: wrestler.date, finalRecord: wrestler.finalRecord }));
@@ -427,7 +428,7 @@ function evaluateSeason(state, result) {
       ...(awards.wrestlerOfSeason ? [`Wrestler of the Year: ${awards.wrestlerOfSeason.name}${awards.wrestlerOfSeason.external ? ' (outside talent)' : ` - ${awards.wrestlerOfSeason.wins} wins in ${awards.wrestlerOfSeason.matches} matches`}.`] : []),
       ...(awards.matchOfSeason ? [`Match of the Year: ${awards.matchOfSeason.names} at ${awards.matchOfSeason.show} - ${awards.matchOfSeason.stars}.`] : []),
       ...(awards.showOfSeason ? [`Show of the Year: ${awards.showOfSeason.name} in ${awards.showOfSeason.city} - ${awards.showOfSeason.rating} rating.`] : []),
-      ...notablePromos.map(promo => `Standout promo: ${promo.name} - ${promo.participants.join(' vs. ')}. ${promo.rarity}, match rating ${promo.rating}, hype +${promo.hype}.`),
+      ...notablePromos.map(promo => `Standout promo: ${promo.name} - ${promo.participants.join(' vs. ')}. ${promo.rarity}, match rating ${promo.rating}, heat +${promo.hype}.`),
       ...champions.map(champion => `Year-end champions: ${champion.holders.join(' & ')} - ${champion.title}, prestige ${champion.prestige}.`),
       `Outside the arena: President ${awards.recap.world.president}. Box-office leader: ${awards.recap.world.movie}. Biggest-selling music: ${awards.recap.world.album}. NBA champions: ${awards.recap.world.nba}. Super Bowl champions: ${awards.recap.world.nfl}.`,
       ...upcomingDebuts.map(wrestler => `Coming next year: ${wrestler.name}, debuting in ${wrestler.showsAway} shows.`),

@@ -8,7 +8,7 @@ import {
 } from '../data/matchTypes.js';
 import { getTicketTier } from '../data/production.js';
 import {
-  projectMatch, matchParticipantIds, stalenessForMatch, ratingLabel, freshnessLabel,
+  projectMatch, matchParticipantIds, stalenessForMatch, ratingLabel, freshnessLabel, ratingToStars,
 } from './bookingEngine.js';
 import { TROPHIES, RECORD_DEFS, TROPHY_TIER_ORDER } from '../data/achievements.js';
 import { CHAMPIONSHIPS, getChampionship, prestigeLabel, titleBookable } from '../data/championships.js';
@@ -160,8 +160,8 @@ function matchRowHtml(match, index, p, total) {
   ].filter(Boolean).join(' · ');
   const variety = p.varietyBonus;
   const varietySignals = [
-    variety?.freshFaceQuality ? `FRESH FACE +${variety.freshFaceQuality.toFixed(1)} GRADE · +${variety.freshFaceBuzz} HYPE` : '',
-    variety?.losingStreakQuality ? `LOSING STREAK +${variety.losingStreakQuality.toFixed(1)} GRADE · +${variety.losingStreakBuzz} HYPE` : '',
+    variety?.freshFaceQuality ? `FRESH FACE +${variety.freshFaceQuality.toFixed(1)} GRADE · +${variety.freshFaceBuzz} HEAT` : '',
+    variety?.losingStreakQuality ? `LOSING STREAK +${variety.losingStreakQuality.toFixed(1)} GRADE · +${variety.losingStreakBuzz} HEAT` : '',
   ].filter(Boolean);
 
   return `<article class="bk-match ${index === total - 1 ? 'is-main' : ''}">
@@ -199,7 +199,7 @@ function cardViewHtml() {
   const breakdown = `
     ${meter('Freshness', p.freshness.score, 100, p.freshness.score < 60 ? 'bad' : '')}
     ${meter('Star Power', p.cardStarPower)}
-    ${meter('Marquee Buzz', Math.min(100, p.cardBuzz), 100)}
+    ${meter('Card Heat', Math.min(100, p.cardBuzz), 100)}
     ${meter('Risk Index', p.riskIndex, 100, p.riskIndex > 60 ? 'bad' : '')}
     ${meter('Injury Exposure', p.injuryExposure, 100, p.injuryExposure > 25 ? 'bad' : '')}
     <div class="bk-ledger">
@@ -354,7 +354,7 @@ function venueViewHtml() {
           ${recommended?.id === v.id && unlocked ? '<small class="venue-route-pick">RECOMMENDED TOUR STOP</small>' : ''}
           <span class="bk-option-meta">${v.name} · ${v.capacity.toLocaleString()} seats · $${v.baseTicket} tickets</span>
           <div class="venue-tour-history"><span><b>${visitCount}</b> SHOW${visitCount === 1 ? '' : 'S'} HERE</span><span>LAST STOP <b>${lastVisitLabel}</b></span></div>
-          <div class="venue-hype-meter"><div><small>CITY HYPE</small><b style="color:${tier.color}">${hype}/100 · ${timing}</b></div><span role="meter" aria-label="${v.city} hype" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hype}"><i style="width:${hype}%;background:${tier.color}"></i></span></div>
+          <div class="venue-hype-meter"><div><small>CITY HEAT</small><b style="color:${tier.color}">${hype}/100 · ${timing}</b></div><span role="meter" aria-label="${v.city} heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hype}"><i style="width:${hype}%;background:${tier.color}"></i></span></div>
           <span class="venue-route-context">${MARKET_LOCATIONS[v.city]?.region?.toUpperCase() ?? 'INTERNATIONAL'} ROUTE · ${Math.round(v.tvReach * 100)}% LOCAL TV REACH</span>
           ${unlocked ? '' : `<small class="bk-flag">GM LEVEL ${requiredLevel} REQUIRED · YOU'RE LEVEL ${gmLevel}</small>`}
         </button>`;
@@ -441,7 +441,7 @@ function storyStepperHtml(selection, spotlight, partner) {
       ${selected.played
         ? '<span class="promo-card-played">PLAYED FOR THIS SHOW</span>'
         : `<div class="bk-chips"><button class="bk-chip" data-bk="promo-card-clear" data-value="${match.id}">REMOVE PROMO CARD</button><button class="bk-chip promo-card-skip" data-bk="promo-card-skip" data-match="${match.id}" data-wrestler="${spotlight.id}">SKIP PROMO CARD THIS MONTH</button></div>`}
-      ${selected.effect ? `<small>HYPE +${selected.effect.matchBuzz} · ${getWrestlerById(selected.wrestlerId)?.name ?? 'Wrestler'} MOMENTUM +${selected.effect.momentum} · POP +${selected.effect.popularity}${selected.effect.contenderOnWin ? ' · WIN REQUIRED: #1 CONTENDER' : ''}</small>` : ''}
+      ${selected.effect ? `<small>HEAT +${selected.effect.matchBuzz} · ${getWrestlerById(selected.wrestlerId)?.name ?? 'Wrestler'} MOMENTUM +${selected.effect.momentum} · POP +${selected.effect.popularity}${selected.effect.contenderOnWin ? ' · WIN REQUIRED: #1 CONTENDER' : ''}</small>` : ''}
     </div>`;
   }
 
@@ -449,7 +449,7 @@ function storyStepperHtml(selection, spotlight, partner) {
   const cardGrid = cards.length
     ? `<div class="bk-storyline-grid">${cards.map(card => `<button class="bk-storyline-card promo-card rarity-${card.rarity.id}" data-bk="promo-card-select" data-value="${card.id}" data-match="${match.id}" data-wrestler="${spotlight.id}">
         <small>${card.rarity.name.toUpperCase()} · ${card.available} AVAILABLE</small><b>${card.template.name}</b><p>${card.id === 'custom' ? card.template.description : previewText(card.template, spotlight, partner, booking.getCompanyIdentity())}</p>${card.id === 'friendship-clause' ? '<small>FORMS A HIGH-CHEMISTRY TAG TEAM AFTER THE MATCH</small>' : ''}
-        <em>${card.id === 'custom' ? 'RARE EFFECTS · HYPE +9-16 · MOMENTUM +1-2 · POP +2-4' : card.id === 'number-one-spot' ? `HYPE +${card.rarity.matchBuzz[0]}-${card.rarity.matchBuzz[1]} · MOMENTUM +${card.rarity.momentum[0]}-${card.rarity.momentum[1]} · POP +${card.rarity.popularity[0]}-${card.rarity.popularity[1]} · WINNER BECOMES #1 CONTENDER` : `HYPE +${card.rarity.matchBuzz[0]}-${card.rarity.matchBuzz[1]} · ${spotlight.name} MOMENTUM +${card.rarity.momentum[0]}-${card.rarity.momentum[1]} · POP +${card.rarity.popularity[0]}-${card.rarity.popularity[1]}`}</em>
+        <em>${card.id === 'custom' ? 'RARE EFFECTS · HEAT +9-16 · MOMENTUM +1-2 · POP +2-4' : card.id === 'number-one-spot' ? `HEAT +${card.rarity.matchBuzz[0]}-${card.rarity.matchBuzz[1]} · MOMENTUM +${card.rarity.momentum[0]}-${card.rarity.momentum[1]} · POP +${card.rarity.popularity[0]}-${card.rarity.popularity[1]} · WINNER BECOMES #1 CONTENDER` : `HEAT +${card.rarity.matchBuzz[0]}-${card.rarity.matchBuzz[1]} · ${spotlight.name} MOMENTUM +${card.rarity.momentum[0]}-${card.rarity.momentum[1]} · POP +${card.rarity.popularity[0]}-${card.rarity.popularity[1]}`}</em>
       </button>`).join('')}</div>`
     : '<p class="bk-empty">No owned Promo cards fit this pairing.</p>';
 
@@ -632,7 +632,7 @@ function gimmickSlotHtml(match) {
         ${played ? `
           <small>${playedRarity?.name ?? 'Stipulation'}</small>
           <b>${played.name}</b>
-          <span>Ceiling +${played.ceiling + (playedRarity?.ceilingBonus ?? 0)} · Buzz +${played.buzz + (playedRarity?.buzzBonus ?? 0)}</span>
+          <span>Ceiling +${played.ceiling + (playedRarity?.ceilingBonus ?? 0)} · Heat +${played.buzz + (playedRarity?.buzzBonus ?? 0)}</span>
           <span class="gimmick-description">${played.description}</span>
           <button type="button" class="bk-chip gimmick-slot-clear" data-bk="gimmick-clear" aria-label="Remove stipulation from match" title="Remove stipulation">×</button>
         ` : '<span class="gimmick-slot-hint">No stipulation<br>on this match</span>'}
@@ -710,9 +710,15 @@ function resultsViewHtml() {
   if (!result) return cardViewHtml();
   const promoMoments = result.matches.flatMap(match => [match.promoCard, match.storyIncident].filter(Boolean));
 
-  const outcomeLine = m => (m.winnerNames
-    ? `<b>${m.winnerNames}</b><span class="poster-def">def.</span><b class="poster-loser">${m.loserNames}</b>`
-    : `<b>${m.sideNames.join(' & ')}</b><span class="poster-def">drew with</span><b class="poster-loser">${m.loserNames}</b>`);
+  const outcomeLine = m => {
+    if (m.typeId === 'battle-royal' && m.winnerNames) {
+      const runnerUp = m.runnerUpName || m.eliminationOrder?.[m.eliminationOrder.length - 1]?.name;
+      return `<b>${m.winnerNames}</b> won the Battle Royale${runnerUp ? ` <small class="poster-runnerup">(last eliminating ${runnerUp})</small>` : ''}`;
+    }
+    return m.winnerNames
+      ? `<b>${m.winnerNames}</b><span class="poster-def">def.</span><b class="poster-loser">${m.loserNames}</b>`
+      : `<b>${m.sideNames.join(' & ')}</b><span class="poster-def">drew with</span><b class="poster-loser">${m.loserNames}</b>`;
+  };
 
   return `<div class="bk poster">
     <div class="poster-sheet">
@@ -864,7 +870,7 @@ function yearEndRecapHtml() {
     <div class="year-columns">
       <section class="year-section">
         <small class="bk-label">PROMOS THAT MOVED THE NEEDLE</small>
-        ${promos.length ? `<div class="year-list">${promos.map(promo => `<article><b>${promo.name}</b><span>${promo.participants.join(' vs. ')}</span><small>${promo.rarity} · match rating ${promo.rating} · hype +${promo.hype}</small></article>`).join('')}</div>` : '<p class="bk-empty">No standout Promos were played this year.</p>'}
+        ${promos.length ? `<div class="year-list">${promos.map(promo => `<article><b>${promo.name}</b><span>${promo.participants.join(' vs. ')}</span><small>${promo.rarity} · match rating ${promo.rating} · heat +${promo.hype}</small></article>`).join('')}</div>` : '<p class="bk-empty">No standout Promos were played this year.</p>'}
       </section>
       <section class="year-section">
         <small class="bk-label">CHAMPIONS AT YEAR'S END</small>
@@ -985,7 +991,7 @@ export function careerPlaqueHtml() {
   const gmProgress = booking.getGMProgress();
   const company = booking.getCompanyIdentity();
   const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
-  const avgRating = c.showsRun ? (c.totalRatingSum / c.showsRun / 20).toFixed(2) : '0.00';
+  const avgRating = c.showsRun ? ratingToStars(c.totalRatingSum / c.showsRun).toFixed(2) : '0.00';
   const progressPercent = Math.round(gmProgress.progress * 100);
   const stat = (label, value) => `<div class="legacy-stat"><small>${label}</small><b>${value}</b></div>`;
   const icon = node => createElement(node, { width: 20, height: 20, 'aria-hidden': 'true' }).outerHTML;
@@ -1016,7 +1022,7 @@ export function careerPlaqueHtml() {
           </section>
           <section class="legacy-leaderboard legacy-ppvs" aria-labelledby="legacy-ppvs-heading">
             <header class="legacy-board-head"><h3 id="legacy-ppvs-heading">TOP 5 PPVS</h3><small>ALL-TIME SHOW STAR RATING / 5</small></header>
-            <ol>${c.topShows.map((show, index) => `<li><span class="legacy-rank">${String(index + 1).padStart(2, '0')}</span><div class="legacy-ppv-copy"><b>${escape(show.name)}</b><small>${escape(show.date)} / ${show.attendance.toLocaleString()} FANS</small><div class="legacy-ppv-rating"><strong>${(show.rating / 20).toFixed(2)}</strong>${ratingStars(show.rating)}</div></div></li>`).join('')}${placeholders(c.topShows.length)}</ol>
+            <ol>${c.topShows.map((show, index) => `<li><span class="legacy-rank">${String(index + 1).padStart(2, '0')}</span><div class="legacy-ppv-copy"><b>${escape(show.name)}</b><small>${escape(show.date)} / ${show.attendance.toLocaleString()} FANS</small><div class="legacy-ppv-rating"><strong>${ratingToStars(show.rating).toFixed(2)}</strong>${ratingStars(show.rating)}</div></div></li>`).join('')}${placeholders(c.topShows.length)}</ol>
           </section>
         </div>
         <div class="legacy-seal"><span>${c.fiveStarMatches.toLocaleString()} FIVE-STAR CLASSICS</span><b>${escape(company.acronym)} <em>LEGACY</em></b><span>${c.totalMatches.toLocaleString()} MATCHES BOOKED</span></div>
@@ -1148,7 +1154,7 @@ function recordBookDays(from, to) {
 
 function recordBookClassicsHtml(state) {
   const classics = state.career.topMatches ?? [];
-  return `<section class="recordbook-classics"><div class="recordbook-section-head"><h3>Matches worth remembering</h3><span>ALL-TIME TOP ${Math.min(10, classics.length)}</span></div>${state.career.classicHistoryIncomplete ? '<p class="recordbook-history-note">Older-save matches are reconstructed from retained history; earlier details may be unavailable.</p>' : ''}${classics.length ? classics.slice(0, 10).map((match, index) => `<details class="recordbook-classic"><summary><span class="recordbook-rank">${String(index + 1).padStart(2, '0')}</span><div><b>${financeText(match.names)}</b><small>${financeText(match.show)} · ${financeText(match.date)}${match.city ? ` · ${financeText(match.city)}` : ''}</small></div><span class="recordbook-rating"><b>${(match.rating / 20).toFixed(2)}</b><small>/ 5 STARS</small></span></summary><div class="recordbook-match-detail"><dl><div><dt>MATCH</dt><dd>${financeText(match.typeName || 'Not retained')}</dd></div><div><dt>STAKES</dt><dd>${financeText(match.stakeName || 'Not retained')}</dd></div><div><dt>RESULT</dt><dd>${match.outcome === 'draw' ? 'Draw' : financeText(match.winnerNames ? `${match.winnerNames} won` : 'Not retained')}</dd></div></dl><p>${financeText(match.finish || 'The finish description was not retained in this older save.')}</p>${match.titleOutcome ? `<p class="recordbook-title-change">${financeText(match.titleOutcome.type === 'change' || match.titleOutcome.type === 'crowned' ? 'CHAMPIONSHIP CHANGED HANDS' : 'CHAMPIONSHIP RETAINED')}</p>` : ''}</div></details>`).join('') : '<p class="recordbook-empty">Your first show will start this collection.</p>'}</section>`;
+  return `<section class="recordbook-classics"><div class="recordbook-section-head"><h3>Matches worth remembering</h3><span>ALL-TIME TOP ${Math.min(10, classics.length)}</span></div>${state.career.classicHistoryIncomplete ? '<p class="recordbook-history-note">Older-save matches are reconstructed from retained history; earlier details may be unavailable.</p>' : ''}${classics.length ? classics.slice(0, 10).map((match, index) => `<details class="recordbook-classic"><summary><span class="recordbook-rank">${String(index + 1).padStart(2, '0')}</span><div><b>${financeText(match.names)}</b><small>${financeText(match.show)} · ${financeText(match.date)}${match.city ? ` · ${financeText(match.city)}` : ''}</small></div><span class="recordbook-rating"><b>${ratingToStars(match.rating).toFixed(2)}</b><small>/ 5 STARS</small></span></summary><div class="recordbook-match-detail"><dl><div><dt>MATCH</dt><dd>${financeText(match.typeName || 'Not retained')}</dd></div><div><dt>STAKES</dt><dd>${financeText(match.stakeName || 'Not retained')}</dd></div><div><dt>RESULT</dt><dd>${match.outcome === 'draw' ? 'Draw' : financeText(match.winnerNames ? `${match.winnerNames} won` : 'Not retained')}</dd></div></dl><p>${financeText(match.finish || 'The finish description was not retained in this older save.')}</p>${match.titleOutcome ? `<p class="recordbook-title-change">${financeText(match.titleOutcome.type === 'change' || match.titleOutcome.type === 'crowned' ? 'CHAMPIONSHIP CHANGED HANDS' : 'CHAMPIONSHIP RETAINED')}</p>` : ''}</div></details>`).join('') : '<p class="recordbook-empty">Your first show will start this collection.</p>'}</section>`;
 }
 
 function recordBookHoldersHtml(state) {
@@ -1250,6 +1256,23 @@ function resultMatchViewHtml() {
         <b>${m.finish}</b>
         <span>${m.outcome.toUpperCase()} · ${m.time}${m.upset ? ' · MAJOR UPSET' : ''}</span>
       </div>
+
+      ${m.eliminationOrder?.length ? `
+      <div class="poster-eliminations">
+        <small class="bk-label">ORDER OF ELIMINATION</small>
+        <ol class="poster-elimination-order">
+          ${m.eliminationOrder.map(e => `
+            <li>
+              <b>#${e.eliminationNumber}: ${financeText(e.name)}</b>
+              <span>${financeText(e.label)}</span>
+            </li>
+          `).join('')}
+          <li class="elimination-winner">
+            <b>WINNER: ${financeText(m.winnerNames)}</b>
+            <span>Sole Survivor</span>
+          </li>
+        </ol>
+      </div>` : ''}
 
       <div class="poster-beats">
         <small class="bk-label">HOW IT WENT</small>
@@ -1863,7 +1886,7 @@ function monthlyPlannerViewHtml() {
   }
   const phases = [
     { id: 'training', icon: createElement(Dumbbell, { width: 30, height: 30, 'aria-hidden': 'true' }).outerHTML, art: trainingArtUrl, name: 'Training', blurb: 'One wrestler this month. Three attributes gain +2-3 each, with a rare breakthrough of +5 each.', body: `<div class="monthly-training-controls"><div><small>MONTHLY DEVELOPMENT</small><h3>Choose your training focus</h3></div><button type="button" class="bk-chip" data-bk="monthly-training-auto">AUTO SELECT</button></div><div class="monthly-choice-grid">${roster.map(w => `<button type="button" class="bk-option talent ${view.monthlyTrainingIds.includes(w.id) ? 'selected' : ''}" data-bk="monthly-trainer" data-value="${w.id}" aria-pressed="${view.monthlyTrainingIds.includes(w.id)}"><span class="bk-option-head"><b>${financeText(w.name)}</b><em>${view.monthlyTrainingIds.includes(w.id) ? 'SELECTED' : ''}</em></span><span class="monthly-talent-stats">${[['strength', 'STR'], ['agility', 'AGI'], ['stamina', 'STA'], ['technique', 'TECH'], ['charisma', 'CHA'], ['toughness', 'TGH']].map(([stat, label]) => `<span><small>${label}</small><b>${w.stats[stat]}</b></span>`).join('')}</span></button>`).join('')}</div>` },
-    { id: 'storyline', icon: createElement(Mic, { width: 30, height: 30, 'aria-hidden': 'true' }).outerHTML, art: promoArtUrl, name: 'Story Promo', blurb: 'Play one eligible Promo card for a booked match, boosting its hype and the spotlight wrestler.', body: micCardHtml() },
+    { id: 'storyline', icon: createElement(Mic, { width: 30, height: 30, 'aria-hidden': 'true' }).outerHTML, art: promoArtUrl, name: 'Story Promo', blurb: 'Play one eligible Promo card for a booked match, boosting its heat and the spotlight wrestler.', body: micCardHtml() },
   ];
   const activePhase = phases.find(phase => phase.id === view.monthlyGuide) ?? phases[0];
   const result = view.monthlyPhaseResult;
@@ -1884,7 +1907,7 @@ function monthlyPhaseSummaryHtml(phase, result) {
     <small class="bk-label">${result.promoCardId ? `${result.rarity} PROMO PLAYED` : 'NO PROMO CARD PLAYED'}</small>
     <h3>${financeText(result.name)}</h3>
     <p class="angle-latest">${financeText(result.text)}</p>
-    ${result.promoCardId ? `<p class="monthly-promo-wrestler">${financeText(result.wrestlerName)}</p><dl class="monthly-training-gains"><div><dt>MOMENTUM</dt><dd>+${result.momentum}</dd></div><div><dt>POPULARITY</dt><dd>+${result.popularity}</dd></div><div><dt>MATCH HYPE</dt><dd>+${result.matchBuzz}</dd></div></dl>` : `<p class="monthly-result-flavor">${financeText(result.wrestlerName)} takes the mic this month without spending a Promo card.</p>`}
+    ${result.promoCardId ? `<p class="monthly-promo-wrestler">${financeText(result.wrestlerName)}</p><dl class="monthly-training-gains"><div><dt>MOMENTUM</dt><dd>+${result.momentum}</dd></div><div><dt>POPULARITY</dt><dd>+${result.popularity}</dd></div><div><dt>MATCH HEAT</dt><dd>+${result.matchBuzz}</dd></div></dl>` : `<p class="monthly-result-flavor">${financeText(result.wrestlerName)} takes the mic this month without spending a Promo card.</p>`}
   </div>`;
 }
 
@@ -1927,7 +1950,7 @@ function revealCardHtml(card, index, { revealed, action = null, clickAction = nu
     name = card.promo?.name ?? card.id;
     art = `<div class="card-glyph"><span>${name}</span><em>PROMO</em></div>`;
     footL = card.promo?.category ?? 'Promo';
-    footR = `HYPE +${buzzRange[0]}-${buzzRange[1]}`;
+    footR = `HEAT +${buzzRange[0]}-${buzzRange[1]}`;
   } else {
     const rarity = card.rarity;
     kindClass = `card-gimmick card-match rarity-${rarity?.id ?? 'common'}`;
@@ -1935,7 +1958,7 @@ function revealCardHtml(card, index, { revealed, action = null, clickAction = nu
     name = card.type?.name ?? card.id;
     art = `<div class="card-glyph"><span>${name}</span><em>MATCH</em></div>`;
     footL = `CEIL +${(card.type?.ceiling ?? 0) + (rarity?.ceilingBonus ?? 0)}`;
-    footR = `BUZZ +${(card.type?.buzz ?? 0) + (rarity?.buzzBonus ?? 0)}`;
+    footR = `HEAT +${(card.type?.buzz ?? 0) + (rarity?.buzzBonus ?? 0)}`;
   }
 
   return `<article class="pack-card ${kindClass} ${revealed ? 'revealed' : ''} ${flipDelay !== null ? 'flipping' : ''} ${clickAction ? 'clickable' : ''}" style="${style}"${clickAction ? ` data-bk="${clickAction}" data-value="${index}" role="button" tabindex="0"` : ''}>
@@ -2227,7 +2250,7 @@ function randomEventModalHtml() {
   const effects = (result.effects ?? []).map(effect => effect.replace(/^Profile Promo:/, 'Profile story recorded:'));
   const profileOnly = result.kind === 'new-story' && effects.length > 0 && effects.every(effect => effect.startsWith('Profile story recorded:'));
   const outcome = result.impactSummary ?? (profileOnly
-    ? 'Profile history only. No active rivalry was started, and match hype, momentum, and popularity are unchanged.'
+    ? 'Profile history only. No active rivalry was started, and match heat, momentum, and popularity are unchanged.'
     : effects.length ? 'The changes below have been applied immediately.' : 'No gameplay values changed.');
   return `<div class="random-event-backdrop">
     <article class="random-event-card kind-${result.kind}" role="dialog" aria-label="${financeText(result.title)}">

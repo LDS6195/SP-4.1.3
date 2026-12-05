@@ -431,7 +431,7 @@ export const WRESTLER_PERSONAS = {
   },
   'hulk-hogan': {
     archetypes: ['veteran-legend', 'moral-crusader'],
-    rivals: ['randy-savage', 'the-giant'],
+    rivals: ['randy-savage', 'big-show'],
     signatureLines: [
       '"Say your prayers, take your vitamins, and believe — because the Hulkster always does, brother."',
     ],
@@ -502,10 +502,19 @@ export const WRESTLER_PERSONAS = {
   },
   goldberg: {
     archetypes: ['monster'],
-    rivals: ['the-giant', 'hulk-hogan'],
+    rivals: ['big-show', 'hulk-hogan'],
     signatureLines: [
       '"Goldberg doesn\'t need a build. Spear, Jackhammer, next."',
       '"Somebody wants to know who\'s next? Goldberg is standing right here."',
+    ],
+  },
+  jbl: {
+    archetypes: ['mic-work', 'heat-magnet'],
+    rivals: ['eddie-guerrero', 'john-cena', 'undertaker'],
+    signatureLines: [
+      '"I am a self-made millionaire, a Wall Street tycoon, and a Wrestling God!"',
+      '"You are looking at the longest-reigning champion of the modern era, and don\'t you forget it."',
+      '"When JBL hits that Clothesline from Hell, it is all over!"',
     ],
   },
   'cm-punk': {

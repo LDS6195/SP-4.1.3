@@ -54,8 +54,8 @@ export const RANDOM_EVENT_CARDS = [
   { id: 'tax-man', kind: 'setback', title: 'Audit', needs: 'any', text: 'The IRS wants to talk to {a} about "creative" travel deductions.', effect: { morale: [-15, -10] } },
   { id: 'heat-backstage', kind: 'setback', title: 'Heat Backstage', needs: 'pair', text: '{a} got into a shouting match with {b} over who was stealing spots.', effect: { morale: [-10, -6], moraleB: [-10, -6] } },
 
-  // --- Buzz & hype -----------------------------------------------------------
-  { id: 'radio', kind: 'hype', title: 'Buzz Is Building', needs: 'any', text: '{a} called into a late-night radio show and the tape is making the rounds.', effect: { pop: [4, 8], momentum: 1 } },
+  // --- Heat & momentum ------------------------------------------------------
+  { id: 'radio', kind: 'hype', title: 'Heat Is Building', needs: 'any', text: '{a} called into a late-night radio show and the tape is making the rounds.', effect: { pop: [4, 8], momentum: 1 } },
   { id: 'newsletter', kind: 'hype', title: 'Newsletter Darling', needs: 'any', text: 'A wrestling newsletter named {a} "the one to watch in \'96".', effect: { pop: [4, 7], momentum: 1 } },
   { id: 'car-dealer', kind: 'hype', title: 'Local Celebrity', needs: 'any', text: '{a} cut a promo at a car dealership opening that somehow made the evening news.', effect: { pop: [3, 6] } },
   { id: 'talk-show', kind: 'hype', title: 'Daytime TV', needs: 'any', text: '{a} showed up on a daytime talk show and stole the whole episode.', effect: { pop: [6, 10], momentum: 1, morale: [5, 8] } },

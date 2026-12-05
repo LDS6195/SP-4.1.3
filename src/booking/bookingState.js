@@ -1,7 +1,8 @@
 // Booking state: the card the player is currently building, the bankroll it spends
 // against, and the history of shows already run (which is what makes repetition hurt).
 
-import { wrestlers, getWrestlerById, getDraftTier, hasDebuted, calculateAge, createCustomWrestler, computeChemistry } from '../data/wrestlers.js';
+import { wrestlers, getWrestlerById, getDraftTier, hasDebuted, debutShowFor, calculateAge, createCustomWrestler, computeChemistry } from '../data/wrestlers.js';
+import { createShuffleTimeline, validateGameMode } from './gameModes.js';
 import { COMPANY_LOGO_STYLES } from '../data/companyLogo.js';
 import {
   venues, gmExperienceForShow, gmLevelForExperience, experienceRequiredForLevel, venueUnlocked,
@@ -146,7 +147,7 @@ const EMAIL_DEFS = [
   {
     id: 'calendar', from: 'KAY FABE / PRODUCTION', address: 'kfabe@rivalpromotion.com', subject: 'Three weeks of work, one night that counts', date: 'JAN 04, 1996',
     available: state => state.draft.complete && ((state.leadUp?.log?.length ?? 0) >= 1 || state.showNumber >= 2),
-    body: ['The Calendar Wall allows you to book the upcoming PPV, train wrestlers to improve their stats and cut promos to develop storylines and build hype for upcoming matches.', 'Visit the finance office to manage our pricing strategies if you think you can better optimize our profits.', 'Oh one more thing, I tried to make the place feel like home, but I left a shopping catalog in your lounge area. Let me know if anything catches your eye.'],
+    body: ['The Calendar Wall allows you to book the upcoming PPV, train wrestlers to improve their stats and cut promos to develop storylines and build heat for upcoming matches.', 'Visit the finance office to manage our pricing strategies if you think you can better optimize our profits.', 'Oh one more thing, I tried to make the place feel like home, but I left a shopping catalog in your lounge area. Let me know if anything catches your eye.'],
   },
   {
     id: 'booking', from: 'RIVAL PROMOTION NETWORK', address: 'desk@rp-1996.com', subject: 'The card is a set of tradeoffs', date: 'JAN 05, 1996',
@@ -229,6 +230,9 @@ const defaultState = () => {
   return {
   economyVersion: ECONOMY_VERSION,
   jobberStatsVersion: 2,
+  gameMode: 'historical',
+  modeSelected: false,
+  debutTimeline: {},
   bankroll: STARTING_BANKROLL,
   showNumber: 1,
   date: FIRST_SHOW_DATE,
@@ -333,6 +337,7 @@ function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
+    validateGameMode(parsed.gameMode ?? 'historical', parsed.debutTimeline, wrestlers);
     (parsed.customWrestlers ?? []).forEach(wrestler => {
       if (wrestler.custom && wrestler.id?.startsWith('custom-') && !getWrestlerById(wrestler.id)) {
         wrestlers.push(wrestler);
@@ -350,6 +355,7 @@ function load() {
     const loaded = {
       ...defaults,
       ...parsed,
+      modeSelected: parsed.modeSelected ?? true,
       marketHype,
       eventBranding: { ...defaults.eventBranding, ...(parsed.eventBranding ?? {}) },
       career: { ...defaults.career, ...(parsed.career ?? {}) },
@@ -596,7 +602,8 @@ function load() {
     loaded.cards.collectedWrestlerIds = [];
     acquiredCards.forEach(id => recordWrestlerCard(id, loaded));
     return loaded;
-  } catch {
+  } catch (error) {
+    console.error('Unable to load campaign:', error);
     return defaultState();
   }
 }
@@ -740,6 +747,17 @@ export function startNewGame() {
   localStorage.removeItem(STORAGE_KEY);
 }
 
+export function selectGameMode(mode) {
+  if (state.modeSelected || state.company.named || state.draft.complete || state.cards.founding.cards.length || state.history.length) {
+    throw new Error('Game mode can only be selected before starting a new campaign.');
+  }
+  const timeline = mode === 'shuffle' ? createShuffleTimeline(wrestlers) : {};
+  validateGameMode(mode, timeline, wrestlers);
+  const nextState = { ...state, gameMode: mode, modeSelected: true, debutTimeline: timeline };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...nextState, matchSeq }));
+  state = nextState;
+}
+
 export function exportGameData() {
   return JSON.stringify({ ...state, matchSeq }, null, 2);
 }
@@ -747,6 +765,7 @@ export function exportGameData() {
 export function importGameData(raw) {
   const parsed = JSON.parse(raw);
   if (!parsed || typeof parsed !== 'object' || !parsed.show || !parsed.career) throw new Error(`Invalid ${state.company.name} save file.`);
+  validateGameMode(parsed.gameMode ?? 'historical', parsed.debutTimeline, wrestlers);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
 }
 
@@ -979,7 +998,7 @@ export function getPowerRankings() {
 function eligiblePool() {
   const signed = new Set(state.draft.signedIds);
   const passed = new Set(state.cards.founding.passed ?? []);
-  return wrestlers.filter(w => hasDebuted(w, state.showNumber)
+  return wrestlers.filter(w => hasDebuted(w, state.showNumber, state.debutTimeline)
     && !signed.has(w.id)
     && !passed.has(w.id)
     && !w.retired && !w.deceased
@@ -2050,7 +2069,7 @@ export function forecastLeadUpActivity(activityId, payload = {}) {
   } else if (activityId === 'media' && wrestler) {
     ratingDelta = bookedMatches.length ? 2 : 0;
     interestDelta = bookedMatches.length ? 5 : 1;
-    note = bookedMatches.length ? `${wrestler.name}'s press week should lift demand for the card.` : 'Small company buzz now; larger value when this wrestler is booked.';
+    note = bookedMatches.length ? `${wrestler.name}'s press week should lift demand for the card.` : 'Small company heat now; larger value when this wrestler is booked.';
   } else if (activityId === 'rest' && wrestler) {
     const recovery = Math.min(50, 100 - staminaFor(wrestler.id));
     ratingDelta = bookedMatches.length && staminaFor(wrestler.id) < 75 ? Math.max(1, Math.min(5, Math.round(recovery / 12))) : 0;
@@ -2074,7 +2093,7 @@ export function forecastLeadUpActivity(activityId, payload = {}) {
     const promoBuzz = promoMatch.promoCardEffect?.matchBuzz ?? 0;
     ratingDelta = promoBuzz ? Math.min(3, Math.round(promoBuzz / 8)) : 0;
     interestDelta = promoBuzz;
-    note = promoBuzz ? `The played Promo card adds ${promoBuzz} hype to this booked match.` : 'A freeform mic promo builds the wrestler, but no Promo card is attached to this match.';
+    note = promoBuzz ? `The played Promo card adds ${promoBuzz} heat to this booked match.` : 'A freeform mic promo builds the wrestler, but no Promo card is attached to this match.';
   } else if (activityId === 'promo' && payload.promoWrestlerId) {
     interestDelta = 2;
     note = 'Who gets called out is decided live — usually a booked opponent, sometimes an old rival, occasionally a total wildcard.';
@@ -2261,7 +2280,7 @@ function applyRandomEventEffect(card, { a, b, angle }, date) {
     const amount = rangeRoll(effect.storyHeat);
     angle.promoCardEffect ??= { matchBuzz: 0, momentum: 0, popularity: 0, wrestlerId: angle.promoCardWrestlerId };
     angle.promoCardEffect.matchBuzz += amount;
-    effects.push(`${getMatchPromoCard(angle.id)?.name ?? 'Promo'} match hype +${amount}`);
+    effects.push(`${getMatchPromoCard(angle.id)?.name ?? 'Promo'} match heat +${amount}`);
   }
   if (effect.story && b) {
     const description = fill(effect.story.description);
@@ -2322,7 +2341,7 @@ export function resolveRandomEvent() {
       body: card.text.replaceAll('{a}', cast.a.name).replaceAll('{b}', cast.b?.name ?? ''),
       effects,
       impactSummary: card.effect?.story && !Object.keys(card.effect).some(key => key !== 'story')
-        ? 'Profile history only. No active rivalry was started, and match hype, momentum, and popularity are unchanged.'
+        ? 'Profile history only. No active rivalry was started, and match heat, momentum, and popularity are unchanged.'
         : effects.length ? 'The changes below have been applied immediately.' : 'No gameplay values changed.',
       wrestlerIds: [cast.a.id, cast.b?.id].filter(Boolean),
       date,
@@ -2613,7 +2632,7 @@ function finalizeFreeAgentSigning(wrestlerId) {
 export function getFreeAgents() {
   const signed = new Set(state.draft.signedIds);
   return wrestlers
-    .filter(w => hasDebuted(w, state.showNumber) && !signed.has(w.id) && !w.retired && !w.deceased && getDraftTier(w) !== 'celebrity')
+    .filter(w => hasDebuted(w, state.showNumber, state.debutTimeline) && !signed.has(w.id) && !w.retired && !w.deceased && getDraftTier(w) !== 'celebrity')
     .map(w => ({ wrestler: w, carryover: state.cards.carryover[w.id] ?? 0 }))
     .sort((a, b) => b.wrestler.popularity - a.wrestler.popularity);
 }
@@ -3817,6 +3836,9 @@ export function runShow() {
       firstEliminatedName: firstEliminatedId ? getWrestlerById(firstEliminatedId)?.name : 'Unknown',
       secondEliminatedId,
       secondEliminatedName: secondEliminatedId ? getWrestlerById(secondEliminatedId)?.name : 'Unknown',
+      runnerUpId: battleRoyaleResult.runnerUpId ?? null,
+      runnerUpName: battleRoyaleResult.runnerUpName ?? null,
+      eliminationOrder: battleRoyaleResult.eliminationOrder ?? [],
       entrants: battleRoyaleResult.participantIds.length,
       rating: battleRoyaleResult.rating,
     });
@@ -4014,7 +4036,7 @@ export function runShow() {
     });
   }
   result.debuts = wrestlers
-    .filter(w => w.debutShow === state.showNumber)
+    .filter(w => debutShowFor(w, state.debutTimeline) === state.showNumber)
     .map(w => ({ id: w.id, name: w.name, tier: getDraftTier(w) }));
   state.show = createShow(state.showNumber, state.eventBranding, nextTourVenueId());
   syncMatchLengths();

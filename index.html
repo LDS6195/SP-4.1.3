@@ -15,11 +15,29 @@
       <canvas id="scene" aria-label="Rival promotion headquarters"></canvas>
 
       <section id="intro" class="intro">
+        <div id="intro-welcome" class="intro-welcome">
         <p class="eyebrow">1996</p>
         <h1 id="intro-heading">Rival<br />Promotion</h1>
         <p>Build the company that changes the era.</p>
         <button id="enter-button" type="button">Enter headquarters <span aria-hidden="true">→</span></button>
         <small><kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp; <kbd>SPACE</kbd> Engage</small>
+        </div>
+        <div id="game-mode-selection" class="game-mode-selection" aria-labelledby="game-mode-heading" hidden>
+          <p class="eyebrow">NEW GAME · 1996</p>
+          <h1 id="game-mode-heading">Select Game Mode</h1>
+          <div class="game-mode-options">
+            <button type="button" data-game-mode="historical">
+              <strong>Historical</strong>
+              <span>Start in 1996 with the stars of the era. New wrestlers arrive according to their real-world debut dates.</span>
+            </button>
+            <button type="button" data-game-mode="shuffle">
+              <strong>Shuffle</strong>
+              <span>Wrestler debuts are randomized. Any wrestler could be there on day one, and others could arrive at any time.</span>
+            </button>
+          </div>
+          <p class="game-mode-note">Both modes start with the same balance of wrestler tiers.</p>
+          <p id="game-mode-error" role="alert" hidden></p>
+        </div>
       </section>
 
       <header class="hud" aria-label="Company status">
