@@ -1,4 +1,4 @@
-// Roster database and match-chemistry model for Rival Promotion.
+// Roster database and match-chemistry model for World Wrestling Fantasy.
 // The in-game clock starts January 1, 1996 — all ages/tenure are computed from this date.
 export const GAME_START_DATE = '1996-01-01';
 

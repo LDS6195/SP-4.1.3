@@ -4,11 +4,13 @@
 // prestige score that rises when it headlines good matches and decays when it sits
 // on the shelf. Defending on schedule is the player's job.
 
+import { GAME_ACRONYM } from './gameIdentity.js';
+
 export const CHAMPIONSHIPS = [
   {
     id: 'world',
-    name: 'RP World Title',
-    short: 'RP',
+    name: `${GAME_ACRONYM} World Title`,
+    short: GAME_ACRONYM,
     kind: 'singles',
     holders: 1,
     basePrestige: 74,
@@ -18,7 +20,7 @@ export const CHAMPIONSHIPS = [
   },
   {
     id: 'tag',
-    name: 'RP Tag Team Title',
+    name: `${GAME_ACRONYM} Tag Team Title`,
     short: 'TT',
     kind: 'tag',
     holders: 2,
@@ -38,7 +40,7 @@ export function titleMatchCompatible(definition, matchType) {
   return definition.kind === 'tag' ? matchType.id === 'tag-team' : (matchType.slots.perTeam ?? 1) === 1;
 }
 
-export function setChampionshipBrand(acronym = 'RP') {
+export function setChampionshipBrand(acronym = GAME_ACRONYM) {
   const world = getChampionship('world');
   world.name = `${acronym} World Title`;
   world.short = acronym;

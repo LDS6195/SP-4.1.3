@@ -432,7 +432,7 @@ Vite picks up new files in a glob on restart rather than via HMR.
 
 ### User
 
-> make the pack dimensions taller/less wide, so it looks moer like a real pack shape. also why do the cards say "RP" before flipping. it should say your acronym
+> make the pack dimensions taller/less wide, so it looks moer like a real pack shape. also why do the cards say "WWF" before flipping. it should say your acronym
 >
 > "The wrest of the pack" cards should look like cards too....and have the same reveal process. call it "Gimicks" not "the rest of the pack"
 >

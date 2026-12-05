@@ -44,6 +44,7 @@ import { playBroadcast, isBroadcastActive } from './booking/broadcast.js';
 import { createPpvPoster } from './booking/ppvPoster.js';
 import { PPV_CALENDAR, logoUrl } from './data/calendar.js';
 import { companyLogoUrl, companyLogoAccent, COMPANY_LOGO_STYLES, COMPANY_LOGO_STYLE_LABELS } from './data/companyLogo.js';
+import { GAME_TITLE } from './data/gameIdentity.js';
 import { getMatchType } from './data/matchTypes.js';
 import { CHAMPIONSHIPS } from './data/championships.js';
 import { worldNewsForDate } from './data/worldNews.js';
@@ -106,15 +107,11 @@ modeSelection.hidden = !needsGameMode;
 
 function applyCompanyBranding() {
   const { acronym, name } = getCompanyIdentity();
-  document.title = name;
+  document.title = GAME_TITLE;
   document.querySelector('#wordmark-acronym').textContent = acronym;
   document.querySelector('#wordmark-name').textContent = name.toUpperCase();
   document.querySelector('#alt-menu-heading').textContent = name.toUpperCase();
   document.querySelector('#scene').setAttribute('aria-label', `${name} headquarters`);
-  const words = name.split(/\s+/);
-  document.querySelector('#intro-heading').innerHTML = words.length > 1
-    ? `${words.slice(0, -1).join(' ')}<br />${words.at(-1)}`
-    : name;
 }
 
 applyCompanyBranding();

@@ -2,6 +2,7 @@
 // and hands back what is newly earned so the results poster can celebrate it.
 
 import { wrestlers, getWrestlerById, hasDebuted, debutShowFor } from '../data/wrestlers.js';
+import { GAME_EMAIL_DOMAIN } from '../data/gameIdentity.js';
 import { TROPHIES, RECORD_DEFS, SEASON_LENGTH } from '../data/achievements.js';
 import { CHAMPIONSHIPS, getChampionship } from '../data/championships.js';
 import { worldSnapshot } from '../data/worldNews.js';
@@ -417,7 +418,7 @@ function evaluateSeason(state, result) {
   state.inbox.dynamic.push({
     id: `year-review-${year}`,
     from: 'KAY FABE / PRODUCTION',
-    address: 'kfabe@rivalpromotion.com',
+    address: `kfabe@${GAME_EMAIL_DOMAIN}`,
     subject: `${year} Year in Review`,
     date: state.date,
     showNumber: state.showNumber,

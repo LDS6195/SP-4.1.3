@@ -1,12 +1,17 @@
-# Wrestling Promotion Simulator Strategy
+# World Wrestling Fantasy Strategy
 
 ## Product Premise
 
-**1997: Rival Promotion** is a wrestling management and life-simulation game. The player is a wealthy mogul who launches a rival promotion, drafts an initial roster, grows the company, and builds a lasting history.
+**World Wrestling Fantasy** is a wrestling management and life-simulation game. The player is a wealthy mogul who launches a promotion, drafts an initial roster, grows the company, and builds a lasting history.
 
 The game uses an alternate-history wrestling industry. Talent, promotions, and the era can be recognizable or inspired by real wrestling history; the simulation must be free to produce outcomes that diverge from it.
 
 ## Game Modes
+
+The game title remains **World Wrestling Fantasy** even after the player names
+their company. Existing saves retain custom company names; the former default
+company branding is migrated to World Wrestling Fantasy (WWF). The original
+browser storage key is retained for save compatibility.
 
 New campaigns begin at **Select Game Mode**:
 

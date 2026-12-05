@@ -3,6 +3,7 @@
 
 import { wrestlers, getWrestlerById, getDraftTier, hasDebuted, debutShowFor, calculateAge, createCustomWrestler, computeChemistry } from '../data/wrestlers.js';
 import { createShuffleTimeline, validateGameMode } from './gameModes.js';
+import { GAME_TITLE, GAME_ACRONYM, GAME_EMAIL_DOMAIN, migrateCompanyIdentity } from '../data/gameIdentity.js';
 import { COMPANY_LOGO_STYLES } from '../data/companyLogo.js';
 import {
   venues, gmExperienceForShow, gmLevelForExperience, experienceRequiredForLevel, venueUnlocked,
@@ -46,6 +47,7 @@ import {
 import { RANDOM_EVENT_CARDS } from '../data/randomEvents.js';
 import { createMarketHype, normalizeMarketHype, updateMarketHype, recommendTourVenue, MARKET_LOCATIONS } from './marketHype.js';
 
+// Keep the original key so existing browser campaigns remain available.
 const STORAGE_KEY = 'rival-promotion-booking-v8';
 const MAX_SAVED_TEAMS = 20;
 
@@ -145,22 +147,22 @@ const EMAIL_DEFS = [
     body: ['Okay, I am still not over this. You bought a lottery ticket at the gas station and now you own a wrestling promotion. That is the most insane sentence I have ever typed.', 'You have been the person quoting entrances and drawing up dream cards on notebook paper since we were kids. Now you get to live it. You get to build the cards and the stories.', 'Here is the bad news: buying the promotion, setting up the office, paying permits, and putting the inaugural roster budget together burned through most of the winnings. We have $250,000 in operating cash. That is enough to put on a real first show, but we have to be smart. I’m confident we’ll be earning it all back soon.', 'One last thing: what are we calling this company? Reply with it below and I will get our graphic designer on a logo!'],
   },
   {
-    id: 'calendar', from: 'KAY FABE / PRODUCTION', address: 'kfabe@rivalpromotion.com', subject: 'Three weeks of work, one night that counts', date: 'JAN 04, 1996',
+    id: 'calendar', from: 'KAY FABE / PRODUCTION', address: `kfabe@${GAME_EMAIL_DOMAIN}`, subject: 'Three weeks of work, one night that counts', date: 'JAN 04, 1996',
     available: state => state.draft.complete && ((state.leadUp?.log?.length ?? 0) >= 1 || state.showNumber >= 2),
     body: ['The Calendar Wall allows you to book the upcoming PPV, train wrestlers to improve their stats and cut promos to develop storylines and build heat for upcoming matches.', 'Visit the finance office to manage our pricing strategies if you think you can better optimize our profits.', 'Oh one more thing, I tried to make the place feel like home, but I left a shopping catalog in your lounge area. Let me know if anything catches your eye.'],
   },
   {
-    id: 'booking', from: 'RIVAL PROMOTION NETWORK', address: 'desk@rp-1996.com', subject: 'The card is a set of tradeoffs', date: 'JAN 05, 1996',
+    id: 'booking', from: `${GAME_TITLE.toUpperCase()} NETWORK`, address: `desk@${GAME_EMAIL_DOMAIN}`, subject: 'The card is a set of tradeoffs', date: 'JAN 05, 1996',
     available: state => state.draft.complete && (state.showNumber >= 2 || (state.leadUp?.week ?? 1) > 1),
     body: ['Good matchups, meaningful stakes, and the right building are what make the night. Big crowds are great, but the talent and venue bills still need to be paid.', 'A projection is a read, not a promise. The best cards usually have a reason to exist, a rested roster, and enough money left to run the next one.'],
   },
   {
-    id: 'progression', from: 'KAY FABE / PRODUCTION', address: 'kfabe@rivalpromotion.com', subject: 'Take a look around', date: '1996-05-01',
+    id: 'progression', from: 'KAY FABE / PRODUCTION', address: `kfabe@${GAME_EMAIL_DOMAIN}`, subject: 'Take a look around', date: '1996-05-01',
     available: state => state.career.showsRun >= 4,
     body: ['Four shows in, and this place is starting to have a history. When you get a minute, take a look at the Computer and the Trophy Room.', 'The Computer has your roster, wrestler profiles, rankings, company stats, news, and inbox. It\'s a good place to check how everyone is doing between shows.', 'Over in the Trophy Room, you\'ll find the trophies you\'ve earned, company records, and championship history. We have plenty of empty space left to fill. Go have a look.'],
   },
   {
-    id: 'free-agent-introduction', from: "RICK O'SHEA / TALENT RELATIONS", address: 'talent@rivalpromotion.com',
+    id: 'free-agent-introduction', from: "RICK O'SHEA / TALENT RELATIONS", address: `talent@${GAME_EMAIL_DOMAIN}`,
     subject: 'Your first Free Agent Pack is waiting', date: '1996-04-01',
     available: state => state.career.showsRun >= 3,
     vendingRewardId: 'free-agent-introduction',
@@ -274,7 +276,7 @@ const defaultState = () => {
   lounge: { owned: [], vinyls: [], nowPlaying: null, displayedPaintings: [] },
   inbox: { readIds: [], dynamic: [] },
   eventBranding,
-  company: { acronym: 'RP', name: 'Rival Promotion', logoStyle: 'seal', logoAccent: null, named: false, homeCity: 'Austin, TX' },
+  company: { acronym: GAME_ACRONYM, name: GAME_TITLE, logoStyle: 'seal', logoAccent: null, named: false, homeCity: 'Austin, TX' },
   family: createFamilyState(),
   };
 };
@@ -369,7 +371,7 @@ function load() {
       memorials: parsed.memorials ?? [],
       nwo: { ...defaults.nwo, ...(parsed.nwo ?? {}) },
       inbox: { ...defaults.inbox, ...(parsed.inbox ?? {}), readIds: parsed.inbox?.readIds ?? [], dynamic: parsed.inbox?.dynamic ?? [] },
-      company: { ...defaults.company, ...(parsed.company ?? {}) },
+      company: migrateCompanyIdentity({ ...defaults.company, ...(parsed.company ?? {}) }),
       family: { ...defaults.family, ...(parsed.family ?? {}) },
       gm: { ...defaults.gm, ...(parsed.gm ?? {}) },
       relationships: parsed.relationships ?? {},
@@ -404,7 +406,7 @@ function load() {
     loaded.inbox.dynamic.forEach(email => {
       if (email.address === 'apin@rivalpromotion.com') {
         email.from = 'KAY FABE / PRODUCTION';
-        email.address = 'kfabe@rivalpromotion.com';
+        email.address = `kfabe@${GAME_EMAIL_DOMAIN}`;
       }
       if (typeof email.from === 'string') email.from = email.from.replace(/JUSTIN CREDIBLE/gi, "RICK O'SHEA");
       if (typeof email.address === 'string') email.address = email.address.replace(/^jcredible@/i, 'roshea@');
@@ -667,11 +669,11 @@ export function getCompanyIdentity() {
 export function companyBrandedText(value) {
   const { acronym, name } = state.company;
   return String(value ?? '')
-    .replace(/\bRival World Championship\b|\bRP World Title\b/gi, () => `${acronym} World Title`)
-    .replace(/\bRival Tag Team Championship\b|\bRP Tag Team Title\b/gi, () => `${acronym} Tag Team Title`)
+    .replace(/\bRival World Championship\b|\b(?:RP|WWF) World Title\b/gi, () => `${acronym} World Title`)
+    .replace(/\bRival Tag Team Championship\b|\b(?:RP|WWF) Tag Team Title\b/gi, () => `${acronym} Tag Team Title`)
     .replace(/\bRP\b/g, () => acronym)
-    .replace(/\bRIVAL PROMOTION\b/g, () => name.toUpperCase())
-    .replace(/\bRival Promotion\b/g, () => name);
+    .replace(/\b(?:RIVAL PROMOTION|WORLD WRESTLING FANTASY)\b/g, () => name.toUpperCase())
+    .replace(/\b(?:Rival Promotion|World Wrestling Fantasy)\b/g, () => name);
 }
 
 export function hasNamedCompany() {
@@ -714,7 +716,7 @@ export function getInbox() {
         ? new Date(Date.UTC(1996, Number(email.date.match(/\d+/)[0]), 1)).toISOString().slice(0, 10)
         : email.date,
       from: companyBrandedText(email.from),
-      address: email.address.replace(/@(rivalpromotion\.com|rp-1996\.com)$/i, `@${state.company.acronym.toLowerCase()}.com`),
+      address: email.address.replace(/@(worldwrestlingfantasy\.com|rivalpromotion\.com|rp-1996\.com)$/i, `@${state.company.acronym.toLowerCase()}.com`),
       subject: companyBrandedText(email.subject),
       body: email.body.map(companyBrandedText),
     }))
@@ -2619,7 +2621,7 @@ function finalizeFreeAgentSigning(wrestlerId) {
   state.inbox.dynamic.push({
     id: emailId,
     from: 'TALENT RELATIONS',
-    address: 'talent@rivalpromotion.com',
+    address: `talent@${GAME_EMAIL_DOMAIN}`,
     subject: `${wrestler.name} just signed`,
     date: state.date,
     body: [
@@ -2910,7 +2912,7 @@ export function forceRetire(wrestlerId) {
   state.inbox.dynamic.push({
     id: `retire-${state.family.emailSeq}`,
     from: 'TALENT RELATIONS',
-    address: 'talent@rivalpromotion.com',
+    address: `talent@${GAME_EMAIL_DOMAIN}`,
     subject: `${wrestler.name} is hanging them up`,
     date: state.date,
     body: [
@@ -3247,7 +3249,7 @@ function applyTragedy(wrestler, date) {
   state.inbox.dynamic.push({
     id: emailId,
     from: 'KAY FABE / PRODUCTION',
-    address: 'kfabe@rivalpromotion.com',
+    address: `kfabe@${GAME_EMAIL_DOMAIN}`,
     subject: `We lost ${wrestler.name}`,
     date,
     body: [
@@ -3304,7 +3306,7 @@ function pushNwoEmail(subject, body, date) {
   state.family.emailSeq += 1;
   const emailId = `nwo-${state.family.emailSeq}`;
   state.inbox.dynamic = state.inbox.dynamic ?? [];
-  state.inbox.dynamic.push({ id: emailId, from: 'RIVAL PROMOTION NETWORK', address: 'desk@rp-1996.com', subject, date, body });
+  state.inbox.dynamic.push({ id: emailId, from: `${GAME_TITLE.toUpperCase()} NETWORK`, address: `desk@${GAME_EMAIL_DOMAIN}`, subject, date, body });
   return emailId;
 }
 
@@ -4012,7 +4014,7 @@ export function runShow() {
     state.inbox.dynamic.push({
       id: `year-end-packs-${year}`,
       from: "RICK O'SHEA / TALENT RELATIONS",
-      address: 'talent@rivalpromotion.com',
+      address: `talent@${GAME_EMAIL_DOMAIN}`,
       subject: 'Your three free January packs are waiting',
       date: state.date,
       vendingRewardId: `year-end-free-agent-${currentYear() - 1}-1`,
@@ -4024,8 +4026,8 @@ export function runShow() {
     });
     state.inbox.dynamic.push({
       id: `save-reminder-${year}`,
-      from: 'RIVAL PROMOTION NETWORK',
-      address: 'desk@rivalpromotion.com',
+      from: `${GAME_TITLE.toUpperCase()} NETWORK`,
+      address: `desk@${GAME_EMAIL_DOMAIN}`,
       subject: 'please export your save file',
       date: state.date,
       body: [
