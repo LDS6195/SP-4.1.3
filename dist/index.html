@@ -9,9 +9,9 @@
       body { overflow: hidden; }
     </style>
     <title>World Wrestling Fantasy</title>
-    <script type="module" crossorigin src="/assets/game-BdHPLipw.js"></script>
+    <script type="module" crossorigin src="/assets/game-CnYzGAob.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-B5Qt9EMX.js">
-    <link rel="stylesheet" crossorigin href="/assets/game-DFZeBQne.css">
+    <link rel="stylesheet" crossorigin href="/assets/game-CilaopT1.css">
   </head>
   <body>
     <div id="app">
@@ -22,8 +22,13 @@
         <p class="eyebrow">1996</p>
         <h1 id="intro-heading">World Wrestling<br />Fantasy</h1>
         <p>Build the company that changes the era.</p>
-        <button id="enter-button" type="button">Enter headquarters <span aria-hidden="true">→</span></button>
-        <small><kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp; <kbd>SPACE</kbd> Engage</small>
+        <nav class="startup-actions" aria-label="Start game">
+          <button id="enter-button" type="button" hidden>Continue <span aria-hidden="true">→</span></button>
+          <button id="startup-new-game" type="button">New Game</button>
+          <button id="startup-load-game" type="button">Load Game</button>
+        </nav>
+        <small>Progress autosaves in this browser. Use Save File to keep a backup.</small>
+        <p id="startup-error" role="alert" hidden></p>
         </div>
         <div id="game-mode-selection" class="game-mode-selection" aria-labelledby="game-mode-heading" hidden>
           <p class="eyebrow">NEW GAME · 1996</p>
@@ -40,6 +45,7 @@
           </div>
           <p class="game-mode-note">Both modes start with the same balance of wrestler tiers.</p>
           <p id="game-mode-error" role="alert" hidden></p>
+          <button id="game-mode-back" type="button">Back</button>
         </div>
       </section>
 

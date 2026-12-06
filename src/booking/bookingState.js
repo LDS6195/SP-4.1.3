@@ -281,6 +281,8 @@ const defaultState = () => {
   };
 };
 
+let savedGameAvailable = false;
+let saveLoadError = null;
 let state = load();
 setChampionshipBrand(state.company.acronym);
 recordRandomEvent(state.leadUp.randomEvent?.result);
@@ -289,7 +291,7 @@ applyRosterSnapshot();
 repairTitleHolders();
 revokeStaleTitleBookings();
 syncBookedTeams();
-persist();
+if (savedGameAvailable) persist();
 
 function repairTitleHolders() {
   CHAMPIONSHIPS.forEach(def => {
@@ -334,12 +336,23 @@ function repairTitleHolders() {
   });
 }
 
+function parseGameData(raw) {
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object'
+    || !parsed.show || typeof parsed.show !== 'object' || !Array.isArray(parsed.show.matches)
+    || !parsed.career || typeof parsed.career !== 'object' || Array.isArray(parsed.career)
+    || !Number.isInteger(parsed.showNumber) || parsed.showNumber < 1) {
+    throw new Error(`Invalid ${GAME_TITLE} save file.`);
+  }
+  validateGameMode(parsed.gameMode ?? 'historical', parsed.debutTimeline, wrestlers);
+  return parsed;
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    validateGameMode(parsed.gameMode ?? 'historical', parsed.debutTimeline, wrestlers);
+    const parsed = parseGameData(raw);
     (parsed.customWrestlers ?? []).forEach(wrestler => {
       if (wrestler.custom && wrestler.id?.startsWith('custom-') && !getWrestlerById(wrestler.id)) {
         wrestlers.push(wrestler);
@@ -603,9 +616,11 @@ function load() {
     ];
     loaded.cards.collectedWrestlerIds = [];
     acquiredCards.forEach(id => recordWrestlerCard(id, loaded));
+    savedGameAvailable = true;
     return loaded;
   } catch (error) {
     console.error('Unable to load campaign:', error);
+    saveLoadError = `Unable to load your browser save: ${error.message}`;
     return defaultState();
   }
 }
@@ -745,8 +760,19 @@ export function markEmailRead(emailId) {
   return true;
 }
 
-export function startNewGame() {
-  localStorage.removeItem(STORAGE_KEY);
+export function hasSavedGame() {
+  return savedGameAvailable;
+}
+
+export function getSaveLoadError() {
+  return saveLoadError;
+}
+
+export function startNewGame(mode) {
+  const timeline = mode === 'shuffle' ? createShuffleTimeline(wrestlers) : {};
+  validateGameMode(mode, timeline, wrestlers);
+  const nextState = { ...defaultState(), gameMode: mode, modeSelected: true, debutTimeline: timeline };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...nextState, matchSeq }));
 }
 
 export function selectGameMode(mode) {
@@ -765,9 +791,7 @@ export function exportGameData() {
 }
 
 export function importGameData(raw) {
-  const parsed = JSON.parse(raw);
-  if (!parsed || typeof parsed !== 'object' || !parsed.show || !parsed.career) throw new Error(`Invalid ${state.company.name} save file.`);
-  validateGameMode(parsed.gameMode ?? 'historical', parsed.debutTimeline, wrestlers);
+  const parsed = parseGameData(raw);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
 }
 

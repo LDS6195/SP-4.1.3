@@ -33,7 +33,7 @@ import { bookingPanelHtml, bookingPanelKicker, handleBookingEvent, handleBooking
 import { exportCareerResume } from './booking/legacyShare.js';
 import { reignDaysHeld } from './booking/bookingPanel.js';
 import {
-  getSignedRoster, getPowerRankings, getState, getShow, getLeadUp, showDateLabel, isDraftComplete, getProjection, staminaFor, moraleFor, startNewGame, selectGameMode,
+  getSignedRoster, getPowerRankings, getState, getShow, getLeadUp, showDateLabel, isDraftComplete, getProjection, staminaFor, moraleFor, startNewGame, hasSavedGame, getSaveLoadError,
   exportGameData, importGameData, buyLoungeItem, LOUNGE_ITEMS, getGMLevel, getInbox, unreadEmailCount, markEmailRead,
   getCompanyIdentity, companyBrandedText, hasNamedCompany, setCompanyIdentity, forceTragedy, getOwnedVinyls, getNowPlayingVinyl, setNowPlayingVinyl, buyVinyl, forceNWO, isChampion,
   getCribPacks, buyPack, buyCustomWrestlerPack, getWrestlerHistory, getTutorialPacks, claimTutorialPack, getPurchasedPackReveal,
@@ -101,9 +101,16 @@ const stationDescription = document.querySelector('#station-description');
 const stationIndex = document.querySelector('#station-index');
 const toast = document.querySelector('#toast');
 const modeSelection = document.querySelector('#game-mode-selection');
-const needsGameMode = !getState().modeSelected;
-document.querySelector('#intro-welcome').hidden = needsGameMode;
-modeSelection.hidden = !needsGameMode;
+const introWelcome = document.querySelector('#intro-welcome');
+const startupError = document.querySelector('#startup-error');
+const enterButton = document.querySelector('#enter-button');
+const ENTER_CAMPAIGN_KEY = 'wwf-enter-campaign';
+enterButton.hidden = !hasSavedGame();
+document.querySelector('.hud').inert = true;
+if (getSaveLoadError()) {
+  startupError.textContent = getSaveLoadError();
+  startupError.hidden = false;
+}
 
 function applyCompanyBranding() {
   const { acronym, name } = getCompanyIdentity();
@@ -3272,6 +3279,8 @@ function activateCurrentArea() {
 function enterHeadquarters() {
   started = true;
   intro.classList.add('hidden');
+  intro.inert = true;
+  document.querySelector('.hud').inert = false;
   app.classList.add('playing');
   updateStation(true);
   if (!hasNamedCompany()) {
@@ -3283,27 +3292,62 @@ function enterHeadquarters() {
     openThirdShowEmail();
   }
 }
-document.querySelector('#enter-button').addEventListener('click', enterHeadquarters);
+enterButton.addEventListener('click', () => {
+  if (hasSavedGame()) enterHeadquarters();
+});
+function showSaveError(message) {
+  if (started) showToast(message);
+  else {
+    startupError.textContent = message;
+    startupError.hidden = false;
+  }
+}
+
+function clearCampaignEntry() {
+  try {
+    sessionStorage.removeItem(ENTER_CAMPAIGN_KEY);
+  } catch (error) {
+    console.error('Unable to clear startup navigation:', error);
+  }
+}
+
+function showNewGameSelection() {
+  if ((hasSavedGame() || getSaveLoadError()) && !confirm('Start a new game? Your browser save will be replaced when you select a game mode. Use Save File first to keep a backup.')) return;
+  closePanel();
+  intro.classList.remove('hidden');
+  intro.inert = false;
+  document.querySelector('.hud').inert = true;
+  app.classList.remove('playing');
+  started = false;
+  introWelcome.hidden = true;
+  modeSelection.hidden = false;
+  document.querySelector('#game-mode-error').hidden = true;
+  modeSelection.querySelector('[data-game-mode]').focus();
+}
+
+document.querySelector('#startup-new-game').addEventListener('click', showNewGameSelection);
+document.querySelector('#game-mode-back').addEventListener('click', () => {
+  modeSelection.hidden = true;
+  introWelcome.hidden = false;
+  enterButton.hidden = !hasSavedGame();
+  document.querySelector('#startup-new-game').focus();
+});
 modeSelection.addEventListener('click', event => {
   const button = event.target.closest('[data-game-mode]');
   if (!button) return;
   try {
-    selectGameMode(button.dataset.gameMode);
+    sessionStorage.setItem(ENTER_CAMPAIGN_KEY, 'true');
+    startNewGame(button.dataset.gameMode);
   } catch (error) {
+    clearCampaignEntry();
     const message = document.querySelector('#game-mode-error');
     message.textContent = `Unable to start this game: ${error.message}`;
     message.hidden = false;
     return;
   }
-  modeSelection.hidden = true;
-  document.querySelector('#intro-welcome').hidden = false;
-  enterHeadquarters();
-});
-document.querySelector('#new-game-button').addEventListener('click', () => {
-  if (!confirm(`Start a new game? Your current ${getCompanyIdentity().name} campaign will be replaced.`)) return;
-  startNewGame();
   location.reload();
 });
+document.querySelector('#new-game-button').addEventListener('click', showNewGameSelection);
 document.querySelector('#email-notification').addEventListener('click', () => {
   terminalTab = 'email';
   selectedEmailId = null;
@@ -3321,21 +3365,33 @@ document.querySelector('#save-game-button').addEventListener('click', () => {
 });
 const loadGameInput = document.querySelector('#load-game-input');
 document.querySelector('#load-game-button').addEventListener('click', () => loadGameInput.click());
+document.querySelector('#startup-load-game').addEventListener('click', () => loadGameInput.click());
 loadGameInput.addEventListener('change', event => {
   const file = event.target.files?.[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
+    if ((hasSavedGame() || getSaveLoadError()) && !confirm('Load this game? Your current browser save will be replaced.')) return;
     try {
+      sessionStorage.setItem(ENTER_CAMPAIGN_KEY, 'true');
       importGameData(reader.result);
       location.reload();
-    } catch {
-      showToast(`That file is not a valid ${getCompanyIdentity().name} save.`);
+    } catch (error) {
+      clearCampaignEntry();
+      showSaveError(`Unable to load game: ${error.message}`);
     }
   };
+  reader.onerror = () => showSaveError(`Unable to read save file: ${reader.error?.message ?? 'File read failed.'}`);
   reader.readAsText(file);
   event.target.value = '';
 });
+try {
+  const enterCampaign = sessionStorage.getItem(ENTER_CAMPAIGN_KEY) === 'true';
+  sessionStorage.removeItem(ENTER_CAMPAIGN_KEY);
+  if (enterCampaign && hasSavedGame()) enterHeadquarters();
+} catch (error) {
+  showSaveError(`Unable to restore startup navigation: ${error.message}`);
+}
 document.querySelector('#close-panel').addEventListener('click', closePanel);
 altMenuNav.addEventListener('click', event => {
   const panelButton = event.target.closest('[data-alt-panel]');

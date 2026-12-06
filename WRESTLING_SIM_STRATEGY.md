@@ -13,7 +13,15 @@ their company. Existing saves retain custom company names; the former default
 company branding is migrated to World Wrestling Fantasy (WWF). The original
 browser storage key is retained for save compatibility.
 
-New campaigns begin at **Select Game Mode**:
+Every normal page load opens the title menu: **Continue** (only with a valid
+browser save), **New Game**, and **Load Game**. Continue resumes the browser
+autosave; Load Game imports a JSON save file. Save File in headquarters downloads
+a portable backup. There is one browser autosave, not multiple save slots.
+Replacing an existing campaign requires confirmation. New Game opens mode
+selection with a Back button and keeps the old save until a mode is chosen.
+Selecting a mode or successfully loading a file enters headquarters.
+
+New campaigns proceed to **Select Game Mode**:
 
 - **Historical**: Start in 1996 with the stars of the era. New wrestlers arrive according to their real-world debut dates.
 - **Shuffle**: Wrestler debuts are randomized. Any wrestler could be there on day one, and others could arrive at any time.

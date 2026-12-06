@@ -15,8 +15,15 @@ h1 { margin: 10px 0 18px; color: #f2ead8; font: italic 700 clamp(70px, 13vw, 160
 .intro h1 { max-width: 100%; font-size: 112px; line-height: .86; overflow-wrap: anywhere; text-shadow: 0 3px 16px #0009; }
 @media (max-width: 650px) { .intro h1 { font-size: 64px; } }
 .intro p:not(.eyebrow) { margin: 0 0 28px; color: rgba(238,232,218,.78); }
-#enter-button, .booking-status button { display: flex; align-items: center; gap: 28px; padding: 13px 16px 13px 20px; border: 1px solid var(--gold); border-radius: 0; color: var(--paper); background: rgba(21,21,23,.9); font: 600 12px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-#enter-button:hover, .booking-status button:hover { color: var(--ink); background: var(--gold); }
+.startup-actions button, #game-mode-back, .booking-status button { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 13px 16px 13px 20px; border: 1px solid var(--gold); border-radius: 0; color: var(--paper); background: rgba(21,21,23,.9); font: 600 12px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.startup-actions button:hover, #game-mode-back:hover, .booking-status button:hover { color: var(--ink); background: var(--gold); }
+.startup-actions { display: grid; gap: 12px; width: min(280px, 100%); }
+.startup-actions button:focus-visible, #game-mode-back:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+#game-mode-back { margin: 24px auto 0; }
+.intro-welcome { max-width: 100%; }
+.intro .intro-welcome h1 { font-size: clamp(48px, 11vw, 112px); }
+.intro .intro-welcome small { max-width: 420px; line-height: 1.6; }
+.intro:has(.intro-welcome:not([hidden])) { align-content: center; overflow-y: auto; }
 .intro small { margin-top: 20px; color: rgba(238,232,218,.6); }
 .intro-welcome { display: grid; justify-items: center; }
 .intro [hidden] { display: none; }
@@ -30,7 +37,7 @@ h1 { margin: 10px 0 18px; color: #f2ead8; font: italic 700 clamp(70px, 13vw, 160
 .game-mode-options strong { display: block; margin-bottom: 14px; color: var(--gold); font: italic 700 36px 'Barlow Condensed', sans-serif; text-transform: uppercase; }
 .game-mode-options span { display: block; font-size: 14px; line-height: 1.7; }
 .intro p.game-mode-note { margin: 24px 0 0; font-size: 12px; }
-.intro #game-mode-error { margin-top: 20px; color: #ffaca5; }
+.intro #game-mode-error, .intro #startup-error { margin-top: 20px; color: #ffaca5; }
 @media (max-width: 600px) { .game-mode-options { grid-template-columns: 1fr; gap: 12px; }.game-mode-options button { padding: 20px; } }
 kbd { padding: 2px 4px; border: 1px solid rgba(211,168,78,.65); color: var(--gold); font: 500 10px 'DM Mono', monospace; }
 
